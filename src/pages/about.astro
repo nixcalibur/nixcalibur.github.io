@@ -276,10 +276,23 @@ const factKeyMap: Record<string, { label: string; value?: string }> = {
     min-height: 240px;
     overflow: hidden;
     background: #000000;
+    border: 2px solid #000000;
     box-shadow:
       inset 3px 3px 0 #373737,
       inset -3px -3px 0 #ffffff;
     padding: 0.4rem;
+  }
+
+  .mc-paperdoll::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border: 2px solid #000000;
+    box-shadow:
+      inset 3px 3px 0 #373737,
+      inset -3px -3px 0 #ffffff;
+    pointer-events: none;
+    z-index: 3;
   }
 
   .mc-paperdoll img {
@@ -696,9 +709,11 @@ const factKeyMap: Record<string, { label: string; value?: string }> = {
     }
 
     .mc-paperdoll {
-      width: min(220px, 100%);
-      min-height: 280px;
-      max-height: 320px;
+      width: min(300px, 100%);
+      aspect-ratio: 1 / 1;
+      height: auto;
+      min-height: 0;
+      max-height: none;
       margin: 0 auto;
       padding: 0;
     }
