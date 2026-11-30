@@ -1,0 +1,53 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="404 | sduphy">
+  <main class="not-found">
+    <h1>404</h1>
+    <p data-i18n="404.message">Page not found.</p>
+    <a href="/" data-i18n="404.back">Return to Home</a>
+  </main>
+</BaseLayout>
+
+<script>
+  import { initLangSwitcher } from '../scripts/mcLang';
+  initLangSwitcher();
+</script>
+
+<style>
+  body {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: 2rem;
+  }
+
+  .not-found {
+    text-align: center;
+    border: 2px solid #555555;
+    background: #222222;
+    padding: 2rem 2.5rem;
+    box-shadow: inset 2px 2px 0 #3a3a3a, inset -2px -2px 0 #0a0a0a;
+  }
+
+  h1 {
+    margin: 0 0 0.5rem;
+    color: #ff5555;
+    text-shadow: 2px 2px 0 #000000;
+  }
+
+  p {
+    margin: 0 0 1.25rem;
+    color: #aaaaaa;
+  }
+
+  a {
+    color: #55ffff;
+    text-decoration: none;
+  }
+
+  a:hover {
+    text-decoration: underline;
+  }
+</style>

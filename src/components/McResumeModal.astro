@@ -1,0 +1,308 @@
+---
+import { RESUME_URL } from '../data/about';
+---
+
+<!-- Resume Viewer Overlay (Sizable & Downloadable) -->
+<div
+  class="mc-modal-backdrop"
+  id="resume-modal"
+  hidden
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="resume-modal-title"
+>
+  <div class="mc-modal mc-dirt-pattern mc-resume-modal" id="resume-modal-dialog">
+    <div class="mc-modal-shade mc-resume-shade">
+      <div class="mc-resume-header">
+        <h2 class="mc-modal-title mc-resume-title" id="resume-modal-title" data-i18n="resume.modalTitle">Resume</h2>
+        <button
+          type="button"
+          class="mc-btn mc-resume-size-btn"
+          id="mc-resume-size-toggle"
+          aria-pressed="false"
+        >
+          <svg
+            class="mc-resume-size-icon"
+            width="13"
+            height="13"
+            viewBox="0 0 16 16"
+            shape-rendering="crispEdges"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              id="mc-resume-size-glyph"
+              d="M2 2h5v2H4v3H2V2zm7 0h5v5h-2V4H9V2zM2 9h2v3h3v2H2V9zm10 3V9h2v5H9v-2h3z"
+              fill="currentColor"
+            />
+          </svg>
+          <span id="mc-resume-size-label" data-i18n="resume.expand">Maximize</span>
+        </button>
+      </div>
+
+      <div class="mc-modal-body mc-resume-body">
+        {/* Omit sandbox: Chromium/Firefox PDF plugins fail to render inside sandboxed iframes */}
+        <iframe
+          id="mc-resume-frame"
+          class="mc-resume-frame"
+          data-src={`${RESUME_URL}#view=FitH`}
+          title="Resume PDF Viewer"
+          referrerpolicy="no-referrer"
+        ></iframe>
+      </div>
+
+      <div class="mc-modal-footer mc-resume-footer">
+        <a class="mc-btn mc-resume-action" href={RESUME_URL} download="Resume.pdf">
+          <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="none" aria-hidden="true">
+            <path d="M7 2h2v7h2l-3 3-3-3h2V2zM2 12h12v2H2v-2z" fill="currentColor" />
+          </svg>
+          <span data-i18n="resume.download">Download PDF</span>
+        </a>
+        <a class="mc-btn mc-resume-action" href={RESUME_URL} target="_blank" rel="noopener noreferrer">
+          <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="none" aria-hidden="true">
+            <path d="M9 2h5v5h-2V5.4l-4.3 4.3-1.4-1.4L10.6 4H9V2zM3 4h4v2H5v6h6v-2h2v4H3V4z" fill="currentColor" />
+          </svg>
+          <span data-i18n="resume.openTab">Open in New Tab</span>
+        </a>
+        <button type="button" class="mc-btn mc-modal-close" data-close-modal="resume-modal" data-i18n="modal.done">Done</button>
+      </div>
+
+      <span class="mc-resume-grip" aria-hidden="true"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+  import { getLang, t } from '../scripts/mcLang';
+  import { playMcClick, playMcHover } from '../scripts/mcAudio';
+
+  const EXPAND_PATH = 'M2 2h5v2H4v3H2V2zm7 0h5v5h-2V4H9V2zM2 9h2v3h3v2H2V9zm10 3V9h2v5H9v-2h3z';
+  const RESTORE_PATH = 'M5 2h2v5H2V5h3V2zm4 0h2v3h3v2H9V2zM2 9h5v5H5v-3H2V9zm7 0h5v2h-3v3H9V9z';
+
+  document.addEventListener('astro:page-load', () => {
+    const backdrop = document.getElementById('resume-modal');
+    const dialog = document.getElementById('resume-modal-dialog');
+    const frame = document.getElementById('mc-resume-frame') as HTMLIFrameElement | null;
+    const sizeToggle = document.getElementById('mc-resume-size-toggle');
+    const sizeLabel = document.getElementById('mc-resume-size-label');
+    const sizeGlyph = document.getElementById('mc-resume-size-glyph');
+
+    if (!backdrop || !dialog) return;
+
+    let isMaximized = false;
+
+    function syncSizeButton(): void {
+      if (!sizeToggle || !sizeLabel || !sizeGlyph) return;
+      const key = isMaximized ? 'resume.restore' : 'resume.expand';
+      sizeToggle.setAttribute('aria-pressed', String(isMaximized));
+      sizeLabel.dataset.i18n = key;
+      sizeLabel.textContent = t(key, getLang());
+      sizeGlyph.setAttribute('d', isMaximized ? RESTORE_PATH : EXPAND_PATH);
+    }
+
+    function openResumeModal(): void {
+      if (frame && !frame.getAttribute('src') && frame.dataset.src) {
+        frame.src = frame.dataset.src;
+      }
+      backdrop!.hidden = false;
+    }
+
+    function closeResumeModal(): void {
+      backdrop!.hidden = true;
+    }
+
+    document.querySelectorAll('[data-open-modal="resume-modal"]').forEach((trigger) => {
+      trigger.addEventListener('click', openResumeModal);
+      if (!trigger.closest('.mc-menu-screen')) {
+        trigger.addEventListener('pointerenter', playMcHover);
+        trigger.addEventListener('click', playMcClick);
+      }
+    });
+
+    backdrop.querySelectorAll('[data-close-modal="resume-modal"]').forEach((closer) => {
+      closer.addEventListener('click', closeResumeModal);
+    });
+
+    backdrop.addEventListener('click', (event) => {
+      if (event.target === backdrop) {
+        closeResumeModal();
+      }
+    });
+
+    sizeToggle?.addEventListener('click', () => {
+      isMaximized = !isMaximized;
+      dialog.classList.toggle('is-maximized', isMaximized);
+      if (isMaximized) {
+        dialog.style.width = '';
+        dialog.style.height = '';
+      }
+      syncSizeButton();
+      if (!sizeToggle.closest('.mc-menu-screen')) {
+        playMcClick();
+      }
+    });
+
+    if (!backdrop.closest('.mc-menu-screen')) {
+      backdrop.querySelectorAll('.mc-btn').forEach((btn) => {
+        if (btn !== sizeToggle) {
+          btn.addEventListener('pointerenter', playMcHover);
+          btn.addEventListener('click', playMcClick);
+        } else {
+          btn.addEventListener('pointerenter', playMcHover);
+        }
+      });
+    }
+
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !backdrop.hidden) {
+        closeResumeModal();
+      }
+    };
+
+    const onLangChange = () => syncSizeButton();
+
+    window.addEventListener('keydown', onKeydown);
+    window.addEventListener('mc:langchange', onLangChange);
+
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        window.removeEventListener('keydown', onKeydown);
+        window.removeEventListener('mc:langchange', onLangChange);
+      },
+      { once: true }
+    );
+  });
+</script>
+
+<style>
+  .mc-resume-modal {
+    position: relative;
+    width: min(920px, 94vw);
+    height: min(86vh, 920px);
+    min-width: min(320px, 94vw);
+    min-height: 360px;
+    max-width: 96vw;
+    max-height: 94vh;
+    resize: both;
+  }
+
+  .mc-resume-modal.is-maximized {
+    width: 96vw !important;
+    height: 94vh !important;
+    max-width: 96vw;
+    max-height: 94vh;
+    resize: none;
+  }
+
+  .mc-resume-shade {
+    height: 100%;
+    max-height: none;
+    padding: 1.15rem 1.25rem;
+  }
+
+  .mc-resume-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.9rem;
+  }
+
+  .mc-resume-title {
+    grid-column: 2;
+    margin: 0;
+  }
+
+  .mc-resume-size-btn {
+    grid-column: 3;
+    justify-self: end;
+    height: 30px;
+    padding: 0 0.7rem;
+    font-size: 0.78rem;
+  }
+
+  .mc-resume-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 0;
+    overflow: hidden;
+    display: flex;
+    background: #1a1a20;
+  }
+
+  .mc-resume-frame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #23232b;
+  }
+
+  .mc-resume-footer {
+    flex-wrap: wrap;
+    gap: 0.65rem;
+    margin-top: 1rem;
+  }
+
+  .mc-resume-action {
+    width: auto;
+    min-width: 165px;
+    padding: 0 1rem;
+  }
+
+  .mc-resume-grip {
+    position: absolute;
+    right: 4px;
+    bottom: 4px;
+    width: 12px;
+    height: 12px;
+    pointer-events: none;
+    background: linear-gradient(
+      135deg,
+      transparent 45%,
+      #8b8b8b 45%,
+      #8b8b8b 58%,
+      transparent 58%,
+      transparent 72%,
+      #d0d0d0 72%,
+      #d0d0d0 85%,
+      transparent 85%
+    );
+  }
+
+  .mc-resume-modal.is-maximized .mc-resume-grip {
+    display: none;
+  }
+
+  @media (max-width: 640px) {
+    .mc-resume-modal {
+      width: 96vw;
+      height: 88vh;
+      resize: none;
+    }
+
+    .mc-resume-grip {
+      display: none;
+    }
+
+    .mc-resume-header {
+      grid-template-columns: 1fr auto;
+    }
+
+    .mc-resume-title {
+      grid-column: 1;
+      text-align: left;
+    }
+
+    .mc-resume-size-btn {
+      grid-column: 2;
+    }
+
+    .mc-resume-action,
+    .mc-resume-footer .mc-modal-close {
+      flex: 1 1 140px;
+      width: auto;
+    }
+  }
+</style>

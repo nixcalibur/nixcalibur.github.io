@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 44" shape-rendering="crispEdges">
+  <!-- Glowing Divine Energy Radiance -->
+  <rect x="24" y="0" width="16" height="44" fill="rgba(255, 215, 0, 0.15)" />
+  <rect x="16" y="8" width="32" height="28" fill="rgba(255, 220, 80, 0.18)" />
+  <rect x="8" y="14" width="48" height="16" fill="rgba(255, 230, 100, 0.12)" />
+
+  <!-- Radiating golden beam rays -->
+  <polygon points="32,22 12,0 14,0 32,22" fill="#ffd700" opacity="0.4" />
+  <polygon points="32,22 52,0 50,0 32,22" fill="#ffd700" opacity="0.4" />
+  <polygon points="32,22 0,16 0,18 32,22" fill="#ffd700" opacity="0.35" />
+  <polygon points="32,22 64,16 64,18 32,22" fill="#ffd700" opacity="0.35" />
+
+  <!-- Outstretched Golden Arms (breaking chains) -->
+  <!-- Left Arm -->
+  <rect x="8" y="16" width="14" height="6" fill="#e0a31b" />
+  <rect x="10" y="17" width="10" height="4" fill="#ffd859" />
+  <rect x="4" y="18" width="6" height="6" fill="#e0a31b" />
+  <rect x="3" y="19" width="3" height="4" fill="#ffd859" />
+  <!-- Left Broken Iron Shackle & Chain -->
+  <rect x="13" y="15" width="4" height="8" fill="#585966" />
+  <rect x="14" y="16" width="2" height="6" fill="#8d8e9c" />
+  <rect x="10" y="24" width="2" height="3" fill="#8d8e9c" />
+  <rect x="8" y="26" width="3" height="2" fill="#8d8e9c" />
+  <rect x="6" y="27" width="2" height="2" fill="#8d8e9c" />
+
+  <!-- Right Arm -->
+  <rect x="42" y="16" width="14" height="6" fill="#e0a31b" />
+  <rect x="44" y="17" width="10" height="4" fill="#ffd859" />
+  <rect x="54" y="18" width="6" height="6" fill="#e0a31b" />
+  <rect x="58" y="19" width="3" height="4" fill="#ffd859" />
+  <!-- Right Broken Iron Shackle & Chain -->
+  <rect x="47" y="15" width="4" height="8" fill="#585966" />
+  <rect x="48" y="16" width="2" height="6" fill="#8d8e9c" />
+  <rect x="52" y="24" width="2" height="3" fill="#8d8e9c" />
+  <rect x="53" y="26" width="3" height="2" fill="#8d8e9c" />
+  <rect x="56" y="27" width="2" height="2" fill="#8d8e9c" />
+
+  <!-- Broad Golden Shoulders & Egyptian Wing Spaulders -->
+  <rect x="18" y="16" width="10" height="8" fill="#c48a12" />
+  <rect x="36" y="16" width="10" height="8" fill="#c48a12" />
+  <rect x="19" y="17" width="8" height="6" fill="#ffd859" />
+  <rect x="37" y="17" width="8" height="6" fill="#ffd859" />
+
+  <!-- Golden Chest & Torso -->
+  <rect x="24" y="18" width="16" height="18" fill="#c48a12" />
+  <rect x="25" y="19" width="14" height="16" fill="#e0a31b" />
+  <rect x="26" y="20" width="12" height="6" fill="#ffd859" />
+
+  <!-- Egyptian Ankh Emblem & Power Core Gem -->
+  <rect x="30" y="21" width="4" height="2" fill="#ffd700" stroke="#785305" stroke-width="0.5" />
+  <rect x="29" y="23" width="6" height="2" fill="#ffd700" />
+  <rect x="31" y="24" width="2" height="6" fill="#ffd700" />
+  <!-- Glowing Cyan Ankh Gem -->
+  <rect x="31" y="22" width="2" height="2" fill="#46f0ff" />
+  <rect x="31.5" y="22.5" width="1" height="1" fill="#ffffff" />
+
+  <!-- Abdominal Plates -->
+  <rect x="27" y="28" width="10" height="3" fill="#a67107" />
+  <rect x="28" y="28" width="8" height="2" fill="#ffd859" />
+  <rect x="28" y="32" width="8" height="3" fill="#a67107" />
+  <rect x="29" y="32" width="6" height="2" fill="#ffd859" />
+
+  <!-- Exodia Head & Horns -->
+  <!-- Left Sweeping Horn -->
+  <rect x="18" y="4" width="3" height="10" fill="#ffd859" />
+  <rect x="20" y="10" width="3" height="6" fill="#c48a12" />
+  <rect x="16" y="2" width="3" height="4" fill="#ffd859" />
+  <rect x="14" y="1" width="3" height="2" fill="#ffeaa3" />
+
+  <!-- Right Sweeping Horn -->
+  <rect x="43" y="4" width="3" height="10" fill="#ffd859" />
+  <rect x="41" y="10" width="3" height="6" fill="#c48a12" />
+  <rect x="45" y="2" width="3" height="4" fill="#ffd859" />
+  <rect x="47" y="1" width="3" height="2" fill="#ffeaa3" />
+
+  <!-- Central Crown / Headdress -->
+  <rect x="28" y="2" width="8" height="6" fill="#ffd859" />
+  <rect x="31" y="0" width="2" height="3" fill="#ffeaa3" />
+  <rect x="29" y="4" width="6" height="2" fill="#2d3d66" />
+
+  <!-- Mask / Face -->
+  <rect x="27" y="7" width="10" height="9" fill="#1b1b22" />
+  <rect x="28" y="8" width="8" height="7" fill="#c48a12" />
+  <rect x="29" y="9" width="6" height="5" fill="#ffd859" />
+
+  <!-- Glowing Fierce Crimson Eyes -->
+  <rect x="29" y="11" width="2" height="1" fill="#ff1a1a" />
+  <rect x="33" y="11" width="2" height="1" fill="#ff1a1a" />
+
+  <!-- Golden Egyptian Beard Guard -->
+  <rect x="31" y="16" width="2" height="4" fill="#ffd859" stroke="#785305" stroke-width="0.4" />
+</svg>

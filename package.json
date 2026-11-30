@@ -1,20 +1,16 @@
 {
+  "name": "nixcalibur.github.io",
+  "type": "module",
+  "version": "3.0.0",
+  "private": true,
   "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "build": "vite build && cp dist/index.html dist/404.html",
-    "preview": "vite preview --host 0.0.0.0",
-    "start": "node server.js",
-    "postinstall": "npm run build"
+    "dev": "astro dev --host localhost",
+    "dev:lan": "astro dev --host 0.0.0.0",
+    "build": "astro build",
+    "preview": "astro preview --host localhost",
+    "preview:lan": "astro preview --host 0.0.0.0"
   },
   "dependencies": {
-    "@portabletext/react": "^6.2.0",
-    "@sanity/client": "^7.22.0",
-    "@sanity/image-url": "^2.1.1",
-    "react": "^19.2.6",
-    "react-dom": "^19.2.6"
-  },
-  "devDependencies": {
-    "@vitejs/plugin-react": "^6.0.2",
-    "vite": "^8.0.13"
+    "astro": "^5.7.0"
   }
 }

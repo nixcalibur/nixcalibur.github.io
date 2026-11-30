@@ -1,0 +1,58 @@
+---
+import { skillGroups } from '../data/skills';
+
+const categoryKeyMap: Record<string, string> = {
+  Languages: 'skills.cat.languages',
+  'Databases & Persistence': 'skills.cat.db',
+  'Web & Backend': 'skills.cat.web',
+  'Infra & Linux': 'skills.cat.infra',
+};
+---
+
+<!-- Skills & Stack Overlay (Minecraft Options Screen) -->
+<div class="mc-modal-backdrop" id="skills-modal" hidden role="dialog" aria-modal="true" aria-labelledby="skills-modal-title">
+  <div class="mc-modal mc-dirt-pattern">
+    <div class="mc-modal-shade">
+      <h2 class="mc-modal-title" id="skills-modal-title" data-i18n="skills.modalTitle">Options: Skills &amp; Stack</h2>
+      <div class="mc-modal-body mc-skills-grid">
+        {skillGroups.map((group) => (
+          <section class="mc-skill-box">
+            <h3 data-i18n={categoryKeyMap[group.category]}>{group.category}</h3>
+            <p>{group.items.join(' / ')}</p>
+          </section>
+        ))}
+      </div>
+      <div class="mc-modal-footer">
+        <button type="button" class="mc-btn mc-modal-close" data-close-modal="skills-modal" data-i18n="modal.done">Done</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .mc-skills-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 0.85rem;
+  }
+
+  .mc-skill-box {
+    border: 2px solid #3f3f3f;
+    background: rgba(24, 24, 28, 0.82);
+    padding: 0.85rem 1rem;
+  }
+
+  .mc-skill-box h3 {
+    margin: 0 0 0.45rem;
+    color: var(--mc-splash);
+    font-size: 0.95rem;
+    text-shadow: 1px 1px 0 #000000;
+  }
+
+  .mc-skill-box p {
+    margin: 0;
+    color: #d8d8d8;
+    font-size: 0.85rem;
+    line-height: 1.55;
+  }
+</style>

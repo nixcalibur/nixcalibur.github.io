@@ -1,0 +1,3149 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import McSubpageNav from './McSubpageNav.astro';
+import { PUZZLES_META, PUZZLES_UI } from '../data/puzzles';
+
+const serializedMeta = JSON.stringify(PUZZLES_META).replace(/</g, '\\u003c');
+const serializedUi = JSON.stringify(PUZZLES_UI).replace(/</g, '\\u003c');
+---
+
+<BaseLayout title="Puzzles | sduphy" description="Interactive Minecraft-themed logic puzzles: N-Queens, 4 Prisoner Helmets, and Monty Hall.">
+  <div class="mc-pz-bg mc-dirt-pattern" aria-hidden="true"></div>
+  <div class="mc-pz-vignette" aria-hidden="true"></div>
+
+  <main class="mc-pz-shell" id="mc-pz-root">
+    <McSubpageNav current="puzzles" />
+
+    <!-- 3-Tab Puzzle Selector -->
+    <div class="mc-tabs-bar" role="tablist" aria-label="Interactive Puzzles">
+      <button
+        type="button"
+        role="tab"
+        id="pz-tab-queens"
+        class="mc-btn mc-tab-btn is-active"
+        data-pz-tab="queens"
+        aria-selected="true"
+        aria-controls="pz-panel-queens"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="none" aria-hidden="true">
+          <path d="M2 11h12v2H2v-2zm0-6l3 3 3-4 3 4 3-3-1 5H3L2 5z" fill="#ffcf40" />
+        </svg>
+        <span data-pz-tab-label="queens">{PUZZLES_META.queens.tabLabel.en}</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        id="pz-tab-hats"
+        class="mc-btn mc-tab-btn"
+        data-pz-tab="hats"
+        aria-selected="false"
+        aria-controls="pz-panel-hats"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="none" aria-hidden="true">
+          <rect x="3" y="4" width="10" height="7" fill="#4aedda" />
+          <rect x="3" y="4" width="10" height="2" fill="#a6fff5" />
+          <rect x="7" y="6" width="2" height="4" fill="#1f8e82" />
+        </svg>
+        <span data-pz-tab-label="hats">{PUZZLES_META.hats.tabLabel.en}</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        id="pz-tab-monty"
+        class="mc-btn mc-tab-btn"
+        data-pz-tab="monty"
+        aria-selected="false"
+        aria-controls="pz-panel-monty"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="none" aria-hidden="true">
+          <rect x="3" y="2" width="10" height="12" fill="#8f5d38" />
+          <rect x="4" y="3" width="8" height="10" stroke="#533219" stroke-width="1" />
+          <rect x="10" y="7" width="2" height="2" fill="#ffcf40" />
+        </svg>
+        <span data-pz-tab-label="monty">{PUZZLES_META.monty.tabLabel.en}</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        id="pz-tab-chess"
+        class="mc-btn mc-tab-btn"
+        data-pz-tab="chess"
+        aria-selected="false"
+        aria-controls="pz-panel-chess"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="none" aria-hidden="true">
+          <rect x="3" y="2" width="2" height="2" fill="#f0f0f5" />
+          <rect x="7" y="2" width="2" height="2" fill="#f0f0f5" />
+          <rect x="11" y="2" width="2" height="2" fill="#f0f0f5" />
+          <rect x="3" y="4" width="10" height="2" fill="#d8d8e4" />
+          <rect x="5" y="6" width="6" height="5" fill="#c2c2d2" />
+          <rect x="3" y="11" width="10" height="3" fill="#9a9aae" />
+        </svg>
+        <span data-pz-tab-label="chess">{PUZZLES_META.chess.tabLabel.en}</span>
+      </button>
+    </div>
+
+    <!-- GAME 1: N-QUEENS PUZZLE (5x5 / 8x8 + Always-On Full-Square Threats) -->
+    <section
+      id="pz-panel-queens"
+      class="mc-inv-panel mc-pz-panel"
+      role="tabpanel"
+      aria-labelledby="pz-tab-queens"
+    >
+      <div class="mc-panel-head">
+        <div>
+          <h1 class="mc-inv-title" id="pz-heading-queens">{PUZZLES_UI.en.queens.heading.replace('{n}', '5')}</h1>
+          <p class="mc-inv-sub" id="pz-sub-queens">{PUZZLES_UI.en.queens.subtitle.replace(/\{n\}/g, '5')}</p>
+        </div>
+        <div class="mc-pz-badges">
+          <span class="mc-stat-pill" id="mc-q-count">Queens: 0 / 5</span>
+          <span class="mc-stat-pill" id="mc-q-conflicts">Conflicts: 0</span>
+          <span class="mc-stat-pill is-gold" id="mc-q-solutions">Solutions: 0 / 10</span>
+        </div>
+      </div>
+
+      <div class="mc-pz-viewport">
+        <div class="mc-queens-layout">
+          <div class="mc-queens-board" id="mc-queens-board" data-board-n="5" role="grid" aria-label="N by N Queens Chessboard">
+            {Array.from({ length: 25 }, (_, idx) => {
+              const r = Math.floor(idx / 5);
+              const c = idx % 5;
+              const isDark = (r + c) % 2 === 1;
+              return (
+                <button
+                  type="button"
+                  class:list={['mc-q-cell', isDark ? 'is-dark' : 'is-light']}
+                  data-row={r}
+                  data-col={c}
+                  aria-label={`Row ${r + 1}, Column ${c + 1}`}
+                  aria-pressed="false"
+                >
+                  <svg
+                    class="mc-q-crown"
+                    viewBox="0 0 16 16"
+                    shape-rendering="crispEdges"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <rect x="2" y="11" width="12" height="2" fill="#e6a817" />
+                    <rect x="3" y="10" width="10" height="1" fill="#ffe169" />
+                    <path d="M2 5l3 3 3-4 3 4 3-3-1 5H3L2 5z" fill="#ffcf40" />
+                    <rect x="7" y="6" width="2" height="2" fill="#46d4ff" />
+                  </svg>
+                </button>
+              );
+            })}
+          </div>
+
+          <div class="mc-pz-sidebar">
+            <div class="mc-pz-status-box" id="mc-q-status" role="status" aria-live="polite">
+              Place 5 more Queen(s) without conflicts.
+            </div>
+
+            <div class="mc-pz-controls">
+              <div class="mc-q-size-group" role="group" aria-label="Board Size">
+                <button type="button" class="mc-btn mc-btn-sm" id="mc-q-size-dec" aria-label="Decrease board size">-1</button>
+                <span class="mc-q-size-readout" id="mc-q-size-readout" aria-live="polite">5x5</span>
+                <button type="button" class="mc-btn mc-btn-sm" id="mc-q-size-inc" aria-label="Increase board size">+1</button>
+              </div>
+              <button type="button" class="mc-btn mc-btn-sm" id="mc-q-hint">Hint</button>
+              <button type="button" class="mc-btn mc-btn-sm" id="mc-q-clear">Clear Board</button>
+            </div>
+
+            <details class="mc-pz-logic">
+              <summary id="mc-q-logic-title">{PUZZLES_META.queens.logicTitle.en}</summary>
+              <div class="mc-pz-logic-body" id="mc-q-logic-body">
+                {PUZZLES_META.queens.logicBody.en.map((p) => (
+                  <p>{p}</p>
+                ))}
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME 2: 4 PRISONER HELMETS (3 - WALL - 1 with Minecraft Steve) -->
+    <section
+      id="pz-panel-hats"
+      class="mc-inv-panel mc-pz-panel"
+      role="tabpanel"
+      aria-labelledby="pz-tab-hats"
+      hidden
+    >
+      <div class="mc-panel-head">
+        <div>
+          <h1 class="mc-inv-title" id="pz-heading-hats">{PUZZLES_META.hats.heading.en}</h1>
+          <p class="mc-inv-sub" id="pz-sub-hats">{PUZZLES_META.hats.subtitle.en}</p>
+        </div>
+        <div class="mc-pz-badges">
+          <span class="mc-stat-pill is-diamond" id="mc-h-diamond-badge">2 DIAMOND</span>
+          <span class="mc-stat-pill is-iron" id="mc-h-iron-badge">2 IRON</span>
+        </div>
+      </div>
+
+      <div class="mc-pz-viewport">
+        <!-- 3 - WALL - 1 Lineup -->
+        <div class="mc-hats-stage" id="mc-hats-stage">
+          {[0, 1, 2].map((idx) => (
+            <button type="button" class="mc-prisoner-card" data-prisoner={idx} id={`mc-p-${idx}`}>
+              <span class="mc-p-hat" data-hat-slot={idx}>?</span>
+              <svg
+                class="mc-steve-svg"
+                data-helmet="unknown"
+                width="52"
+                height="62"
+                viewBox="0 0 16 20"
+                shape-rendering="crispEdges"
+                aria-hidden="true"
+              >
+                <!-- Steve Head & Face (facing right) -->
+                <rect x="4" y="3" width="8" height="8" fill="#b9855c" />
+                <rect x="4" y="3" width="8" height="2" fill="#49311c" />
+                <rect x="4" y="5" width="2" height="2" fill="#49311c" />
+                <!-- Eyes looking right -->
+                <rect x="7" y="6" width="2" height="1" fill="#ffffff" />
+                <rect x="8" y="6" width="1" height="1" fill="#4b3e8c" />
+                <rect x="10" y="6" width="2" height="1" fill="#ffffff" />
+                <rect x="11" y="6" width="1" height="1" fill="#4b3e8c" />
+                <!-- Nose & Beard -->
+                <rect x="9" y="8" width="2" height="1" fill="#8f5d42" />
+                <rect x="7" y="9" width="5" height="2" fill="#5e3d26" />
+                <!-- Steve Body -->
+                <rect x="3" y="11" width="10" height="8" fill="#00aaaa" />
+                <rect x="3" y="11" width="2" height="4" fill="#008c8c" />
+                <rect x="11" y="11" width="2" height="4" fill="#008c8c" />
+                <rect x="6" y="11" width="4" height="2" fill="#3b3b98" />
+                <!-- Helmet Overlay Layers -->
+                <g class="mc-helmet-layer is-unknown">
+                  <rect x="3" y="1" width="10" height="4" fill="#2a2a36" />
+                  <rect x="3" y="5" width="2" height="3" fill="#2a2a36" />
+                </g>
+                <g class="mc-helmet-layer is-diamond">
+                  <rect x="3" y="1" width="10" height="4" fill="#4aedda" />
+                  <rect x="4" y="1" width="7" height="1" fill="#a6fff5" />
+                  <rect x="3" y="4" width="10" height="1" fill="#1f8e82" />
+                  <rect x="3" y="5" width="2" height="4" fill="#2cb6a8" />
+                  <rect x="9" y="5" width="1" height="2" fill="#1f8e82" />
+                </g>
+                <g class="mc-helmet-layer is-iron">
+                  <rect x="3" y="1" width="10" height="4" fill="#d8d8d8" />
+                  <rect x="4" y="1" width="7" height="1" fill="#ffffff" />
+                  <rect x="3" y="4" width="10" height="1" fill="#7a7a7a" />
+                  <rect x="3" y="5" width="2" height="4" fill="#a8a8a8" />
+                  <rect x="9" y="5" width="1" height="2" fill="#7a7a7a" />
+                </g>
+              </svg>
+              <span class="mc-p-name">{`P${idx + 1}`}</span>
+              <span class="mc-p-sight" id={`mc-p-sight-${idx}`}>
+                {idx === 0 ? 'Sees P2, P3 -->' : idx === 1 ? 'Sees P3 -->' : 'Sees Wall -->'}
+              </span>
+            </button>
+          ))}
+
+          <!-- Brick Wall Divider -->
+          <div class="mc-brick-wall" aria-label="Solid Brick Wall">
+            <span class="mc-wall-tag" id="mc-wall-tag">WALL</span>
+          </div>
+
+          <!-- Prisoner 4 (Alone on Right, facing left toward wall) -->
+          <button type="button" class="mc-prisoner-card" data-prisoner="3" id="mc-p-3">
+            <span class="mc-p-hat" data-hat-slot="3">?</span>
+            <svg
+              class="mc-steve-svg"
+              data-helmet="unknown"
+              width="52"
+              height="62"
+              viewBox="0 0 16 20"
+              shape-rendering="crispEdges"
+              aria-hidden="true"
+            >
+              <!-- Steve Head & Face (facing left) -->
+              <rect x="4" y="3" width="8" height="8" fill="#b9855c" />
+              <rect x="4" y="3" width="8" height="2" fill="#49311c" />
+              <rect x="10" y="5" width="2" height="2" fill="#49311c" />
+              <!-- Eyes looking left -->
+              <rect x="4" y="6" width="2" height="1" fill="#ffffff" />
+              <rect x="4" y="6" width="1" height="1" fill="#4b3e8c" />
+              <rect x="7" y="6" width="2" height="1" fill="#ffffff" />
+              <rect x="7" y="6" width="1" height="1" fill="#4b3e8c" />
+              <!-- Nose & Beard -->
+              <rect x="5" y="8" width="2" height="1" fill="#8f5d42" />
+              <rect x="4" y="9" width="5" height="2" fill="#5e3d26" />
+              <!-- Steve Body -->
+              <rect x="3" y="11" width="10" height="8" fill="#00aaaa" />
+              <rect x="3" y="11" width="2" height="4" fill="#008c8c" />
+              <rect x="11" y="11" width="2" height="4" fill="#008c8c" />
+              <rect x="6" y="11" width="4" height="2" fill="#3b3b98" />
+              <!-- Helmet Overlay Layers -->
+              <g class="mc-helmet-layer is-unknown">
+                <rect x="3" y="1" width="10" height="4" fill="#2a2a36" />
+                <rect x="11" y="5" width="2" height="3" fill="#2a2a36" />
+              </g>
+              <g class="mc-helmet-layer is-diamond">
+                <rect x="3" y="1" width="10" height="4" fill="#4aedda" />
+                <rect x="5" y="1" width="7" height="1" fill="#a6fff5" />
+                <rect x="3" y="4" width="10" height="1" fill="#1f8e82" />
+                <rect x="11" y="5" width="2" height="4" fill="#2cb6a8" />
+                <rect x="6" y="5" width="1" height="2" fill="#1f8e82" />
+              </g>
+              <g class="mc-helmet-layer is-iron">
+                <rect x="3" y="1" width="10" height="4" fill="#d8d8d8" />
+                <rect x="5" y="1" width="7" height="1" fill="#ffffff" />
+                <rect x="3" y="4" width="10" height="1" fill="#7a7a7a" />
+                <rect x="11" y="5" width="2" height="4" fill="#a8a8a8" />
+                <rect x="6" y="5" width="1" height="2" fill="#7a7a7a" />
+              </g>
+            </svg>
+            <span class="mc-p-name">P4</span>
+            <span class="mc-p-sight" id="mc-p-sight-3">&lt;-- Sees Wall</span>
+          </button>
+        </div>
+
+        <div class="mc-hats-panel-lower">
+          <div class="mc-pz-status-box" id="mc-h-status" role="status" aria-live="polite">
+            {PUZZLES_UI.en.hats.obsSilent}
+          </div>
+
+          <div class="mc-hats-actions">
+            <div class="mc-hats-call-group" id="mc-h-call-group" hidden>
+              <button type="button" class="mc-btn mc-btn-diamond" id="mc-h-call-diamond">CALL DIAMOND</button>
+              <button type="button" class="mc-btn mc-btn-iron" id="mc-h-call-iron">CALL IRON</button>
+            </div>
+            <div class="mc-hats-reset-group">
+              <button type="button" class="mc-btn mc-btn-sm" id="mc-h-classic">Classic Setup</button>
+              <button type="button" class="mc-btn mc-btn-sm" id="mc-h-random">New Random Deal</button>
+            </div>
+          </div>
+
+          <details class="mc-pz-logic">
+            <summary id="mc-h-logic-title">{PUZZLES_META.hats.logicTitle.en}</summary>
+            <div class="mc-pz-logic-body" id="mc-h-logic-body">
+              {PUZZLES_META.hats.logicBody.en.map((p) => (
+                <p>{p}</p>
+              ))}
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME 3: MONTY HALL RIDDLE -->
+    <section
+      id="pz-panel-monty"
+      class="mc-inv-panel mc-pz-panel"
+      role="tabpanel"
+      aria-labelledby="pz-tab-monty"
+      hidden
+    >
+      <div class="mc-panel-head">
+        <div>
+          <h1 class="mc-inv-title" id="pz-heading-monty">{PUZZLES_META.monty.heading.en}</h1>
+          <p class="mc-inv-sub" id="pz-sub-monty">{PUZZLES_META.monty.subtitle.en}</p>
+        </div>
+        <div class="mc-pz-badges">
+          <span class="mc-stat-pill is-gold" id="mc-m-round-badge">Rounds: 0</span>
+        </div>
+      </div>
+
+      <div class="mc-pz-viewport">
+        <div class="mc-doors-grid" id="mc-doors-grid">
+          {[0, 1, 2].map((doorIdx) => (
+            <button
+              type="button"
+              class="mc-door-card"
+              data-door={doorIdx}
+              id={`mc-door-${doorIdx}`}
+              aria-label={`Door ${doorIdx + 1}`}
+            >
+              <span class="mc-door-label" id={`mc-door-label-${doorIdx}`}>{`DOOR ${doorIdx + 1}`}</span>
+              <div class="mc-door-visual">
+                <!-- Closed Oak Door -->
+                <svg class="mc-door-svg is-closed" width="64" height="84" viewBox="0 0 16 22" shape-rendering="crispEdges" aria-hidden="true">
+                  <rect x="1" y="1" width="14" height="20" fill="#8f5d38" stroke="#3b2210" stroke-width="1" />
+                  <rect x="3" y="3" width="4" height="6" fill="#6d4324" />
+                  <rect x="9" y="3" width="4" height="6" fill="#6d4324" />
+                  <rect x="3" y="12" width="10" height="7" fill="#774a29" />
+                  <rect x="11" y="10" width="2" height="2" fill="#ffcf40" />
+                </svg>
+                <!-- Diamond Block Prize -->
+                <svg class="mc-door-svg is-diamond" width="64" height="64" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                  <rect x="2" y="2" width="12" height="12" fill="#46d4ff" stroke="#185c75" stroke-width="1" />
+                  <rect x="3" y="3" width="4" height="4" fill="#9bf2ff" />
+                  <rect x="7" y="7" width="5" height="5" fill="#2cb6e3" />
+                </svg>
+                <!-- Goat Reveal -->
+                <svg class="mc-door-svg is-goat" width="64" height="64" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                  <rect x="4" y="5" width="8" height="7" fill="#d8d4cb" />
+                  <rect x="4" y="2" width="2" height="3" fill="#6b5b4b" />
+                  <rect x="10" y="2" width="2" height="3" fill="#6b5b4b" />
+                  <rect x="5" y="7" width="2" height="2" fill="#222" />
+                  <rect x="9" y="7" width="2" height="2" fill="#222" />
+                  <rect x="6" y="12" width="4" height="2" fill="#b7afa2" />
+                </svg>
+              </div>
+              <span class="mc-door-tag" id={`mc-door-tag-${doorIdx}`}>CLOSED</span>
+            </button>
+          ))}
+        </div>
+
+        <div class="mc-pz-status-box" id="mc-m-status" role="status" aria-live="polite">
+          {PUZZLES_UI.en.monty.statusPick}
+        </div>
+
+        <div class="mc-monty-controls">
+          <div class="mc-monty-decision" id="mc-m-decision" hidden>
+            <button type="button" class="mc-btn mc-btn-sm" id="mc-m-stay">Stay</button>
+            <button type="button" class="mc-btn mc-btn-sm mc-btn-gold" id="mc-m-switch">Switch</button>
+          </div>
+          <button type="button" class="mc-btn mc-btn-sm" id="mc-m-again" hidden>Play Again</button>
+          <button type="button" class="mc-btn mc-btn-sm" id="mc-m-sim100">Simulate 100 Rounds</button>
+          <button type="button" class="mc-btn mc-btn-sm" id="mc-m-reset">Reset Stats</button>
+        </div>
+
+        <!-- Empirical Win-Rate Comparison Bars -->
+        <div class="mc-monty-stats">
+          <div class="mc-stat-row">
+            <div class="mc-stat-head">
+              <span id="mc-m-stay-label">STAY STRATEGY</span>
+              <span id="mc-m-stay-val">0 / 0 (0.0%)</span>
+            </div>
+            <div class="mc-bar-track">
+              <div class="mc-bar-fill is-stay" id="mc-m-stay-bar" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="mc-stat-row">
+            <div class="mc-stat-head">
+              <span id="mc-m-switch-label">SWITCH STRATEGY</span>
+              <span id="mc-m-switch-val">0 / 0 (0.0%)</span>
+            </div>
+            <div class="mc-bar-track">
+              <div class="mc-bar-fill is-switch" id="mc-m-switch-bar" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <details class="mc-pz-logic">
+          <summary id="mc-m-logic-title">{PUZZLES_META.monty.logicTitle.en}</summary>
+          <div class="mc-pz-logic-body" id="mc-m-logic-body">
+            {PUZZLES_META.monty.logicBody.en.map((p) => (
+              <p>{p}</p>
+            ))}
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- GAME 4: CHESS VS SDUPHY (FIDE Moves 1-4 -> Anarchy Override Turn 5+) -->
+    <section
+      id="pz-panel-chess"
+      class="mc-inv-panel mc-pz-panel"
+      role="tabpanel"
+      aria-labelledby="pz-tab-chess"
+      hidden
+    >
+      <div class="mc-panel-head">
+        <div>
+          <h1 class="mc-inv-title" id="pz-heading-chess">{PUZZLES_META.chess.heading.en}</h1>
+          <p class="mc-inv-sub" id="pz-sub-chess">{PUZZLES_META.chess.subtitle.en}</p>
+        </div>
+        <div class="mc-pz-badges">
+          <span class="mc-stat-pill" id="mc-c-white-badge">{PUZZLES_UI.en.chess.whiteBadge}</span>
+          <span class="mc-stat-pill" id="mc-c-black-badge">{PUZZLES_UI.en.chess.blackBadge}</span>
+          <span class="mc-stat-pill is-gold" id="mc-c-rule-badge">{PUZZLES_UI.en.chess.ruleStandard}</span>
+          <span class="mc-stat-pill" id="mc-c-chaos-badge" hidden>CHAOS SEEN: 0 / 5</span>
+        </div>
+      </div>
+
+      <div class="mc-pz-viewport">
+        <div class="mc-c-dialogue-bar" id="mc-c-dialogue-bar">
+          <div class="mc-c-avatar" aria-hidden="true">
+            <img src="/images/xgg2.PNG" alt="sduphy" width="28" height="28" class="mc-c-avatar-img" />
+          </div>
+          <div class="mc-c-dialogue-copy">
+            <span class="mc-c-speaker">SDUPHY (BLACK)</span>
+            <p class="mc-c-dialogue-text" id="mc-c-dialogue-text">{PUZZLES_UI.en.chess.openerLines[0]}</p>
+          </div>
+        </div>
+
+        <div class="mc-chess-layout">
+          <div class="mc-chess-stage" id="mc-chess-stage">
+            <div class="mc-chess-board" id="mc-chess-board" role="grid" aria-label="8 by 8 Chessboard"></div>
+            <div class="mc-chess-fx" id="mc-chess-fx" aria-hidden="true">
+              <div class="mc-fx-banner" id="mc-c-fx-banner" hidden></div>
+              <div class="mc-fx-exodia" id="mc-c-exodia-overlay" hidden>
+                <div class="mc-exodia-titan-box">
+                  <div class="mc-exodia-titan-title">EXODIA THE FORBIDDEN ONE</div>
+                  <div class="mc-exodia-titan-art" id="mc-c-exodia-titan"></div>
+                </div>
+                <div class="mc-exodia-cards" id="mc-c-exodia-cards"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="mc-pz-sidebar">
+            <div class="mc-pz-status-box" id="mc-c-status" role="status" aria-live="polite">
+              {PUZZLES_UI.en.chess.statusWhiteTurn}
+            </div>
+
+            <div class="mc-c-log-box">
+              <div class="mc-c-log-title" id="mc-c-log-title">{PUZZLES_UI.en.chess.moveLogTitle}</div>
+              <div class="mc-c-log-list" id="mc-c-log-list"></div>
+            </div>
+
+            <div class="mc-pz-controls">
+              <button type="button" class="mc-btn mc-btn-sm" id="mc-c-new">{PUZZLES_UI.en.chess.newMatchBtn}</button>
+              <button type="button" class="mc-btn mc-btn-sm mc-btn-gold" id="mc-c-arbiter" hidden>
+                {PUZZLES_UI.en.chess.arbiterBtn}
+              </button>
+            </div>
+
+            <div class="mc-arbiter-companion" id="mc-c-arbiter-companion" hidden>
+              <button
+                type="button"
+                class="mc-arbiter-sprite-btn"
+                id="mc-c-arbiter-sprite"
+                aria-label="Chess Arbiter Companion"
+              >
+                <img
+                  src="/images/companion-idle.png"
+                  alt="Chess Arbiter"
+                  class="mc-arbiter-img"
+                />
+              </button>
+              <div class="mc-arbiter-bubble" role="status" aria-live="polite">
+                <span class="mc-arbiter-tag">ARBITER</span>
+                <p class="mc-arbiter-text" id="mc-c-arbiter-text"></p>
+              </div>
+            </div>
+
+            <details class="mc-pz-logic">
+              <summary id="mc-c-logic-title">{PUZZLES_META.chess.logicTitle.en}</summary>
+              <div class="mc-pz-logic-body" id="mc-c-logic-body">
+                {PUZZLES_META.chess.logicBody.en.map((p) => (
+                  <p>{p}</p>
+                ))}
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="application/json" id="mc-puzzles-meta" set:html={serializedMeta} />
+  <script type="application/json" id="mc-puzzles-ui" set:html={serializedUi} />
+</BaseLayout>
+
+<script>
+  import {
+    playMcClick,
+    playMcError,
+    playMcSuccess,
+    playMcChessMove,
+    playMcSiren,
+    playMcExplosion,
+    playMcLaser,
+  } from '../scripts/mcAudio';
+  import { getLang } from '../scripts/mcLang';
+  import type { PuzzleGameId, PuzzleMeta, PUZZLES_UI } from '../data/puzzles';
+  import {
+    createInitialMatch,
+    getLegalMovesForSquare,
+    executeStandardMove,
+    chooseNormalBlackMove,
+    executeAnarchyBlackTurn,
+    coordToAlg,
+    type ChessMatchState,
+    type ChessPiece,
+    type LegalMove,
+    type SquareCoord,
+    type AnarchyEvent,
+  } from '../scripts/anarchyChessEngine';
+
+  type HelmetType = 'diamond' | 'iron';
+  type UiDict = typeof PUZZLES_UI.en;
+
+  const VALID_HELMET_DEALS: Array<[HelmetType, HelmetType, HelmetType, HelmetType]> = [
+    ['diamond', 'iron', 'diamond', 'iron'],
+    ['diamond', 'diamond', 'iron', 'iron'],
+    ['iron', 'diamond', 'iron', 'diamond'],
+    ['iron', 'iron', 'diamond', 'diamond'],
+    ['diamond', 'iron', 'iron', 'diamond'],
+    ['iron', 'diamond', 'diamond', 'iron'],
+  ];
+
+  const MIN_BOARD_N = 4;
+  const MAX_BOARD_N = 12;
+  const TOTAL_SOLUTIONS: Record<number, number> = {
+    4: 2,
+    5: 10,
+    6: 4,
+    7: 40,
+    8: 92,
+    9: 352,
+    10: 724,
+    11: 2680,
+    12: 14200,
+  };
+
+  function fmt(template: string, vars: Record<string, string | number>): string {
+    return template.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ''));
+  }
+
+  function setStaticSvg(el: Element, svgMarkup: string): void {
+    const doc = new DOMParser().parseFromString(svgMarkup, 'text/html');
+    const svg = doc.body.firstElementChild;
+    if (svg) {
+      el.replaceChildren(document.importNode(svg, true));
+    } else {
+      el.replaceChildren();
+    }
+  }
+
+  document.addEventListener('astro:page-load', () => {
+    const root = document.getElementById('mc-pz-root');
+    if (!root) return;
+
+    const metaEl = document.getElementById('mc-puzzles-meta');
+    const uiEl = document.getElementById('mc-puzzles-ui');
+    const meta: Record<PuzzleGameId, PuzzleMeta> = metaEl ? JSON.parse(metaEl.textContent || '{}') : {};
+    const uiMap: Record<string, UiDict> = uiEl ? JSON.parse(uiEl.textContent || '{}') : {};
+
+    function getUi(): UiDict {
+      const lang = getLang();
+      return uiMap[lang] ?? uiMap.en;
+    }
+
+    // 1. Tab Switching
+    const tabBtns = document.querySelectorAll<HTMLButtonElement>('[data-pz-tab]');
+    const panels: Record<PuzzleGameId, HTMLElement | null> = {
+      queens: document.getElementById('pz-panel-queens'),
+      hats: document.getElementById('pz-panel-hats'),
+      monty: document.getElementById('pz-panel-monty'),
+      chess: document.getElementById('pz-panel-chess'),
+    };
+
+    function setActiveTab(game: PuzzleGameId, updateUrl = true): void {
+      tabBtns.forEach((btn) => {
+        const match = btn.dataset.pzTab === game;
+        btn.classList.toggle('is-active', match);
+        btn.setAttribute('aria-selected', String(match));
+      });
+      (Object.keys(panels) as PuzzleGameId[]).forEach((id) => {
+        const p = panels[id];
+        if (p) p.hidden = id !== game;
+      });
+      if (updateUrl) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('game', game);
+        window.history.replaceState(null, '', url.toString());
+      }
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const paramGame = params.get('game');
+    const initialGame: PuzzleGameId =
+      paramGame === 'hats' || paramGame === 'monty' || paramGame === 'chess' ? paramGame : 'queens';
+    setActiveTab(initialGame, false);
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const game = btn.dataset.pzTab as PuzzleGameId;
+        if (game) {
+          setActiveTab(game, true);
+          playMcClick();
+        }
+      });
+    });
+
+    // 2. GAME 1: N-QUEENS PUZZLE (Dynamic N + Always-On Full-Square Threats)
+    const boardEl = document.getElementById('mc-queens-board');
+    const qDecBtn = document.getElementById('mc-q-size-dec') as HTMLButtonElement | null;
+    const qIncBtn = document.getElementById('mc-q-size-inc') as HTMLButtonElement | null;
+    const qSizeReadoutEl = document.getElementById('mc-q-size-readout');
+    const qCountEl = document.getElementById('mc-q-count');
+    const qConflictsEl = document.getElementById('mc-q-conflicts');
+    const qSolutionsEl = document.getElementById('mc-q-solutions');
+    const qStatusEl = document.getElementById('mc-q-status');
+    const qHintBtn = document.getElementById('mc-q-hint');
+    const qClearBtn = document.getElementById('mc-q-clear');
+
+    let boardN = 5;
+    const queens = new Set<string>();
+    const foundSolutionsBySize = new Map<number, Set<string>>();
+
+    function getFoundSolutions(size: number): Set<string> {
+      let set = foundSolutionsBySize.get(size);
+      if (!set) {
+        set = new Set<string>();
+        foundSolutionsBySize.set(size, set);
+      }
+      return set;
+    }
+
+    let qCells: HTMLButtonElement[] = Array.from(document.querySelectorAll<HTMLButtonElement>('.mc-q-cell'));
+
+    type QStatusState =
+      | { kind: 'placeMore'; r: number }
+      | { kind: 'conflict' }
+      | { kind: 'solvedNew' }
+      | { kind: 'solvedRepeat' }
+      | { kind: 'maxQueens' }
+      | { kind: 'resolveFirst' }
+      | { kind: 'deadEnd' };
+
+    let qState: QStatusState = { kind: 'placeMore', r: 5 };
+
+    function parseKey(key: string): [number, number] {
+      const [r, c] = key.split(',').map(Number);
+      return [r, c];
+    }
+
+    function attacks(r1: number, c1: number, r2: number, c2: number): boolean {
+      return r1 === r2 || c1 === c2 || Math.abs(r1 - r2) === Math.abs(c1 - c2);
+    }
+
+    function getConflicts(): Set<string> {
+      const coords = Array.from(queens).map(parseKey);
+      const bad = new Set<string>();
+      for (let i = 0; i < coords.length; i++) {
+        for (let j = i + 1; j < coords.length; j++) {
+          const [r1, c1] = coords[i];
+          const [r2, c2] = coords[j];
+          if (attacks(r1, c1, r2, c2)) {
+            bad.add(`${r1},${c1}`);
+            bad.add(`${r2},${c2}`);
+          }
+        }
+      }
+      return bad;
+    }
+
+    function findCompletion(currentCoords: [number, number][]): [number, number][] | null {
+      if (currentCoords.length === boardN) return currentCoords;
+      const usedRows = new Set(currentCoords.map(([r]) => r));
+      let nextRow = 0;
+      while (usedRows.has(nextRow) && nextRow < boardN) nextRow++;
+      if (nextRow >= boardN) return null;
+
+      for (let c = 0; c < boardN; c++) {
+        const safe = currentCoords.every(([qr, qc]) => !attacks(qr, qc, nextRow, c));
+        if (safe) {
+          const res = findCompletion([...currentCoords, [nextRow, c]]);
+          if (res) return res;
+        }
+      }
+      return null;
+    }
+
+    function renderQueensStatus(): void {
+      const u = getUi().queens;
+      const total = TOTAL_SOLUTIONS[boardN] ?? 0;
+      const found = getFoundSolutions(boardN).size;
+      const badCount = getConflicts().size;
+
+      if (qSizeReadoutEl) qSizeReadoutEl.textContent = `${boardN}x${boardN}`;
+      if (qDecBtn) qDecBtn.disabled = boardN <= MIN_BOARD_N;
+      if (qIncBtn) qIncBtn.disabled = boardN >= MAX_BOARD_N;
+
+      const heading = document.getElementById('pz-heading-queens');
+      const sub = document.getElementById('pz-sub-queens');
+      if (heading) heading.textContent = fmt(u.heading, { n: boardN });
+      if (sub) sub.textContent = fmt(u.subtitle, { n: boardN });
+
+      if (qCountEl) qCountEl.textContent = fmt(u.count, { c: queens.size, n: boardN });
+      if (qConflictsEl) {
+        qConflictsEl.textContent = fmt(u.conflicts, { c: badCount });
+        qConflictsEl.classList.toggle('is-danger', badCount > 0);
+      }
+      if (qSolutionsEl) qSolutionsEl.textContent = fmt(u.solutions, { f: found, t: total });
+      if (qHintBtn) qHintBtn.textContent = u.hint;
+      if (qClearBtn) qClearBtn.textContent = u.clear;
+
+      if (!qStatusEl) return;
+      if (qState.kind === 'solvedNew') {
+        qStatusEl.className = 'mc-pz-status-box is-success';
+        qStatusEl.textContent = fmt(u.solvedNew, { n: boardN, f: found, t: total });
+      } else if (qState.kind === 'solvedRepeat') {
+        qStatusEl.className = 'mc-pz-status-box is-success';
+        qStatusEl.textContent = fmt(u.solvedRepeat, { f: found, t: total });
+      } else if (qState.kind === 'conflict') {
+        qStatusEl.className = 'mc-pz-status-box is-error';
+        qStatusEl.textContent = u.conflict;
+      } else if (qState.kind === 'maxQueens') {
+        qStatusEl.className = 'mc-pz-status-box is-error';
+        qStatusEl.textContent = fmt(u.maxQueens, { n: boardN });
+      } else if (qState.kind === 'resolveFirst') {
+        qStatusEl.className = 'mc-pz-status-box is-error';
+        qStatusEl.textContent = u.resolveFirst;
+      } else if (qState.kind === 'deadEnd') {
+        qStatusEl.className = 'mc-pz-status-box is-error';
+        qStatusEl.textContent = u.deadEnd;
+      } else {
+        qStatusEl.className = 'mc-pz-status-box';
+        qStatusEl.textContent = fmt(u.placeMore, { r: qState.r });
+      }
+    }
+
+    function renderQueens(lastActionWasSolve = false): void {
+      const bad = getConflicts();
+      const coords = Array.from(queens).map(parseKey);
+
+      qCells.forEach((cell) => {
+        const r = Number(cell.dataset.row);
+        const c = Number(cell.dataset.col);
+        const key = `${r},${c}`;
+        const hasQueen = queens.has(key);
+        const isConflict = bad.has(key);
+        const isThreat = !hasQueen && coords.some(([qr, qc]) => attacks(qr, qc, r, c));
+
+        cell.classList.toggle('has-queen', hasQueen);
+        cell.classList.toggle('is-conflict', isConflict);
+        cell.classList.toggle('is-threat', isThreat);
+        cell.setAttribute('aria-pressed', String(hasQueen));
+      });
+
+      if (queens.size === boardN && bad.size === 0) {
+        const sig = Array.from(queens).sort().join('|');
+        const foundSet = getFoundSolutions(boardN);
+        const isNew = !foundSet.has(sig);
+        foundSet.add(sig);
+        qState = isNew ? { kind: 'solvedNew' } : { kind: 'solvedRepeat' };
+        if (lastActionWasSolve) playMcSuccess();
+      } else if (bad.size > 0) {
+        qState = { kind: 'conflict' };
+      } else {
+        qState = { kind: 'placeMore', r: boardN - queens.size };
+      }
+
+      renderQueensStatus();
+    }
+
+    function handleQueenCellClick(cell: HTMLButtonElement): void {
+      const key = `${cell.dataset.row},${cell.dataset.col}`;
+      if (queens.has(key)) {
+        queens.delete(key);
+        playMcClick();
+        renderQueens(false);
+        return;
+      }
+      if (queens.size >= boardN) {
+        playMcError();
+        qState = { kind: 'maxQueens' };
+        renderQueensStatus();
+        return;
+      }
+      queens.add(key);
+      const bad = getConflicts();
+      const solved = queens.size === boardN && bad.size === 0;
+      if (bad.size > 0) {
+        playMcError();
+      } else if (!solved) {
+        playMcClick();
+      }
+      renderQueens(solved);
+    }
+
+    function rebuildBoard(size: number): void {
+      const clamped = Math.max(MIN_BOARD_N, Math.min(MAX_BOARD_N, size));
+      boardN = clamped;
+      queens.clear();
+
+      if (boardEl) {
+        boardEl.dataset.boardN = String(clamped);
+        boardEl.style.setProperty('--q-n', String(clamped));
+        boardEl.replaceChildren();
+        for (let idx = 0; idx < clamped * clamped; idx++) {
+          const r = Math.floor(idx / clamped);
+          const c = idx % clamped;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `mc-q-cell ${(r + c) % 2 === 1 ? 'is-dark' : 'is-light'}`;
+          btn.dataset.row = String(r);
+          btn.dataset.col = String(c);
+          btn.setAttribute('aria-label', `Row ${r + 1}, Column ${c + 1}`);
+          btn.setAttribute('aria-pressed', 'false');
+          setStaticSvg(
+            btn,
+            `<svg class="mc-q-crown" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="none" aria-hidden="true"><rect x="2" y="11" width="12" height="2" fill="#e6a817" /><rect x="3" y="10" width="10" height="1" fill="#ffe169" /><path d="M2 5l3 3 3-4 3 4 3-3-1 5H3L2 5z" fill="#ffcf40" /><rect x="7" y="6" width="2" height="2" fill="#46d4ff" /></svg>`
+          );
+          btn.addEventListener('click', () => handleQueenCellClick(btn));
+          boardEl.appendChild(btn);
+        }
+        qCells = Array.from(boardEl.querySelectorAll<HTMLButtonElement>('.mc-q-cell'));
+      }
+      renderQueens(false);
+    }
+
+    qCells.forEach((cell) => {
+      cell.addEventListener('click', () => handleQueenCellClick(cell));
+    });
+
+    qDecBtn?.addEventListener('click', () => {
+      if (boardN <= MIN_BOARD_N) return;
+      playMcClick();
+      rebuildBoard(boardN - 1);
+    });
+
+    qIncBtn?.addEventListener('click', () => {
+      if (boardN >= MAX_BOARD_N) return;
+      playMcClick();
+      rebuildBoard(boardN + 1);
+    });
+
+    qClearBtn?.addEventListener('click', () => {
+      queens.clear();
+      playMcClick();
+      renderQueens(false);
+    });
+
+    qHintBtn?.addEventListener('click', () => {
+      const bad = getConflicts();
+      if (bad.size > 0) {
+        playMcError();
+        qState = { kind: 'resolveFirst' };
+        renderQueensStatus();
+        return;
+      }
+      if (queens.size >= boardN) return;
+      const solution = findCompletion(Array.from(queens).map(parseKey));
+      if (!solution) {
+        playMcError();
+        qState = { kind: 'deadEnd' };
+        renderQueensStatus();
+        return;
+      }
+      const next = solution.find(([r, c]) => !queens.has(`${r},${c}`));
+      if (next) {
+        queens.add(`${next[0]},${next[1]}`);
+        const solved = queens.size === boardN;
+        if (!solved) playMcClick();
+        renderQueens(solved);
+      }
+    });
+
+    // 3. GAME 2: 4 PRISONER HELMETS (3 - WALL - 1 with Steve)
+    let hatsDeal: [HelmetType, HelmetType, HelmetType, HelmetType] = [...VALID_HELMET_DEALS[0]];
+    let hatsPhase: 'pick_speaker' | 'pick_color' | 'done' = 'pick_speaker';
+    let selectedSpeaker: number | null = null;
+
+    type HatsStatusState =
+      | { kind: 'obsSilent' }
+      | { kind: 'obsMatching' }
+      | { kind: 'errWall'; p: number }
+      | { kind: 'errP1Mixed' }
+      | { kind: 'errP2WhenP1Knows' }
+      | { kind: 'step2P1' }
+      | { kind: 'step2P2' }
+      | { kind: 'win'; p: number; h: HelmetType }
+      | { kind: 'lose'; p: number; h: HelmetType };
+
+    let hState: HatsStatusState = { kind: 'obsSilent' };
+
+    const pCards = [0, 1, 2, 3].map((i) => document.getElementById(`mc-p-${i}`) as HTMLButtonElement | null);
+    const hStatusEl = document.getElementById('mc-h-status');
+    const hCallGroup = document.getElementById('mc-h-call-group');
+    const hCallDiamond = document.getElementById('mc-h-call-diamond');
+    const hCallIron = document.getElementById('mc-h-call-iron');
+    const hClassicBtn = document.getElementById('mc-h-classic');
+    const hRandomBtn = document.getElementById('mc-h-random');
+
+    function getCorrectSpeaker(): number {
+      // 3 - WALL - 1: P1 (idx 0) sees P2 (idx 1) & P3 (idx 2)
+      return hatsDeal[1] === hatsDeal[2] ? 0 : 1;
+    }
+
+    function renderHats(): void {
+      const u = getUi().hats;
+
+      const dBadge = document.getElementById('mc-h-diamond-badge');
+      const iBadge = document.getElementById('mc-h-iron-badge');
+      const wallTag = document.getElementById('mc-wall-tag');
+      if (dBadge) dBadge.textContent = u.diamondBadge;
+      if (iBadge) iBadge.textContent = u.ironBadge;
+      if (wallTag) wallTag.textContent = u.wallTag;
+      if (hCallDiamond) hCallDiamond.textContent = u.callDiamond;
+      if (hCallIron) hCallIron.textContent = u.callIron;
+      if (hClassicBtn) hClassicBtn.textContent = u.classicBtn;
+      if (hRandomBtn) hRandomBtn.textContent = u.randomBtn;
+
+      const sights = [u.sightP1, u.sightP2, u.sightP3, u.sightP4];
+      pCards.forEach((card, idx) => {
+        if (!card) return;
+        const sightEl = document.getElementById(`mc-p-sight-${idx}`);
+        if (sightEl) sightEl.textContent = sights[idx];
+
+        const slot = card.querySelector<HTMLElement>(`[data-hat-slot="${idx}"]`);
+        const steveSvg = card.querySelector<SVGElement>('.mc-steve-svg');
+        card.classList.toggle('is-selected', selectedSpeaker === idx);
+        card.disabled = hatsPhase !== 'pick_speaker';
+
+        let showHat = false;
+        if (hatsPhase === 'done') {
+          showHat = true;
+        } else if (hatsPhase === 'pick_color' && selectedSpeaker !== null) {
+          if (selectedSpeaker === 0 && (idx === 1 || idx === 2)) showHat = true;
+          if (selectedSpeaker === 1 && idx === 2) showHat = true;
+        }
+
+        const color = hatsDeal[idx];
+        if (steveSvg) {
+          steveSvg.setAttribute('data-helmet', showHat ? color : 'unknown');
+        }
+        if (slot) {
+          if (showHat) {
+            slot.textContent = color === 'diamond' ? u.diamond : u.iron;
+            slot.className = `mc-p-hat is-${color}`;
+          } else {
+            slot.textContent = '?';
+            slot.className = 'mc-p-hat';
+          }
+        }
+      });
+
+      if (hCallGroup) hCallGroup.hidden = hatsPhase !== 'pick_color';
+
+      if (hStatusEl) {
+        if (hState.kind === 'obsSilent') {
+          hStatusEl.className = 'mc-pz-status-box';
+          hStatusEl.textContent = u.obsSilent;
+        } else if (hState.kind === 'obsMatching') {
+          hStatusEl.className = 'mc-pz-status-box';
+          hStatusEl.textContent = u.obsMatching;
+        } else if (hState.kind === 'errWall') {
+          hStatusEl.className = 'mc-pz-status-box is-error';
+          hStatusEl.textContent = fmt(u.errWall, { p: hState.p });
+        } else if (hState.kind === 'errP1Mixed') {
+          hStatusEl.className = 'mc-pz-status-box is-error';
+          hStatusEl.textContent = u.errP1Mixed;
+        } else if (hState.kind === 'errP2WhenP1Knows') {
+          hStatusEl.className = 'mc-pz-status-box is-error';
+          hStatusEl.textContent = u.errP2WhenP1Knows;
+        } else if (hState.kind === 'step2P1') {
+          hStatusEl.className = 'mc-pz-status-box';
+          hStatusEl.textContent = u.step2P1;
+        } else if (hState.kind === 'step2P2') {
+          hStatusEl.className = 'mc-pz-status-box';
+          hStatusEl.textContent = u.step2P2;
+        } else if (hState.kind === 'win') {
+          hStatusEl.className = 'mc-pz-status-box is-success';
+          hStatusEl.textContent = fmt(u.win, { p: hState.p, h: hState.h === 'diamond' ? u.diamond : u.iron });
+        } else if (hState.kind === 'lose') {
+          hStatusEl.className = 'mc-pz-status-box is-error';
+          hStatusEl.textContent = fmt(u.lose, { p: hState.p, h: hState.h === 'diamond' ? u.diamond : u.iron });
+        }
+      }
+    }
+
+    function resetHats(randomDeal: boolean): void {
+      if (randomDeal) {
+        const idx = Math.floor(Math.random() * VALID_HELMET_DEALS.length);
+        hatsDeal = [...VALID_HELMET_DEALS[idx]];
+      } else {
+        hatsDeal = [...VALID_HELMET_DEALS[0]];
+      }
+      hatsPhase = 'pick_speaker';
+      selectedSpeaker = null;
+      hState = hatsDeal[1] !== hatsDeal[2] ? { kind: 'obsSilent' } : { kind: 'obsMatching' };
+      renderHats();
+    }
+
+    pCards.forEach((card) => {
+      card?.addEventListener('click', () => {
+        if (hatsPhase !== 'pick_speaker') return;
+        const idx = Number(card.dataset.prisoner);
+        const expected = getCorrectSpeaker();
+        if (idx !== expected) {
+          playMcError();
+          if (idx === 2 || idx === 3) {
+            hState = { kind: 'errWall', p: idx + 1 };
+          } else if (idx === 0) {
+            hState = { kind: 'errP1Mixed' };
+          } else {
+            hState = { kind: 'errP2WhenP1Knows' };
+          }
+          renderHats();
+          return;
+        }
+        selectedSpeaker = idx;
+        hatsPhase = 'pick_color';
+        playMcClick();
+        hState = idx === 0 ? { kind: 'step2P1' } : { kind: 'step2P2' };
+        renderHats();
+      });
+    });
+
+    function resolveHatCall(guess: HelmetType): void {
+      if (hatsPhase !== 'pick_color' || selectedSpeaker === null) return;
+      const actual = hatsDeal[selectedSpeaker];
+      hatsPhase = 'done';
+      if (guess === actual) {
+        playMcSuccess();
+        hState = { kind: 'win', p: selectedSpeaker + 1, h: actual };
+      } else {
+        playMcError();
+        hState = { kind: 'lose', p: selectedSpeaker + 1, h: actual };
+      }
+      renderHats();
+    }
+
+    hCallDiamond?.addEventListener('click', () => resolveHatCall('diamond'));
+    hCallIron?.addEventListener('click', () => resolveHatCall('iron'));
+    hClassicBtn?.addEventListener('click', () => {
+      playMcClick();
+      resetHats(false);
+    });
+    hRandomBtn?.addEventListener('click', () => {
+      playMcClick();
+      resetHats(true);
+    });
+
+    resetHats(false);
+
+    // 4. GAME 3: MONTY HALL RIDDLE
+    let mPhase: 'pick' | 'decide' | 'reveal' = 'pick';
+    let prizeDoor = 0;
+    let pickedDoor: number | null = null;
+    let openedDoor: number | null = null;
+
+    type MontyStatusState =
+      | { kind: 'pick' }
+      | { kind: 'decide'; d: number }
+      | { kind: 'won'; a: 'stay' | 'switch'; d: number }
+      | { kind: 'lost'; a: 'stay' | 'switch'; d: number }
+      | { kind: 'sim' };
+
+    let mState: MontyStatusState = { kind: 'pick' };
+
+    const stats = { stayWins: 0, stayTotal: 0, switchWins: 0, switchTotal: 0 };
+    const doorBtns = [0, 1, 2].map((i) => document.getElementById(`mc-door-${i}`) as HTMLButtonElement | null);
+    const doorLabels = [0, 1, 2].map((i) => document.getElementById(`mc-door-label-${i}`));
+    const doorTags = [0, 1, 2].map((i) => document.getElementById(`mc-door-tag-${i}`));
+    const mStatusEl = document.getElementById('mc-m-status');
+    const mRoundBadge = document.getElementById('mc-m-round-badge');
+    const mDecisionEl = document.getElementById('mc-m-decision');
+    const mStayBtn = document.getElementById('mc-m-stay');
+    const mSwitchBtn = document.getElementById('mc-m-switch');
+    const mAgainBtn = document.getElementById('mc-m-again');
+    const mSimBtn = document.getElementById('mc-m-sim100');
+    const mResetBtn = document.getElementById('mc-m-reset');
+
+    const mStayLabel = document.getElementById('mc-m-stay-label');
+    const mSwitchLabel = document.getElementById('mc-m-switch-label');
+    const mStayVal = document.getElementById('mc-m-stay-val');
+    const mStayBar = document.getElementById('mc-m-stay-bar');
+    const mSwitchVal = document.getElementById('mc-m-switch-val');
+    const mSwitchBar = document.getElementById('mc-m-switch-bar');
+
+    function renderMonty(): void {
+      const u = getUi().monty;
+      const stayPct = stats.stayTotal > 0 ? (stats.stayWins / stats.stayTotal) * 100 : 0;
+      const switchPct = stats.switchTotal > 0 ? (stats.switchWins / stats.switchTotal) * 100 : 0;
+
+      if (mStayLabel) mStayLabel.textContent = u.stayLabel;
+      if (mSwitchLabel) mSwitchLabel.textContent = u.switchLabel;
+      if (mStayVal) mStayVal.textContent = `${stats.stayWins} / ${stats.stayTotal} (${stayPct.toFixed(1)}%)`;
+      if (mStayBar) mStayBar.style.width = `${stayPct.toFixed(1)}%`;
+      if (mSwitchVal) mSwitchVal.textContent = `${stats.switchWins} / ${stats.switchTotal} (${switchPct.toFixed(1)}%)`;
+      if (mSwitchBar) mSwitchBar.style.width = `${switchPct.toFixed(1)}%`;
+      if (mRoundBadge) mRoundBadge.textContent = fmt(u.rounds, { n: stats.stayTotal + stats.switchTotal });
+      if (mAgainBtn) mAgainBtn.textContent = u.playAgain;
+      if (mSimBtn) mSimBtn.textContent = u.sim100;
+      if (mResetBtn) mResetBtn.textContent = u.resetStats;
+
+      doorBtns.forEach((btn, idx) => {
+        if (!btn) return;
+        const isOpen = mPhase === 'reveal' || idx === openedDoor;
+        const isPrize = idx === prizeDoor;
+        btn.classList.toggle('is-picked', pickedDoor === idx);
+        btn.classList.toggle('is-open', isOpen);
+        btn.classList.toggle('has-diamond', isOpen && isPrize);
+        btn.classList.toggle('has-goat', isOpen && !isPrize);
+
+        const lbl = doorLabels[idx];
+        if (lbl) lbl.textContent = fmt(u.doorLabel, { n: idx + 1 });
+
+        const tag = doorTags[idx];
+        if (tag) {
+          if (isOpen) {
+            tag.textContent = isPrize ? u.tagDiamond : u.tagGoat;
+          } else if (pickedDoor === idx) {
+            tag.textContent = u.tagPicked;
+          } else {
+            tag.textContent = u.tagClosed;
+          }
+        }
+      });
+
+      if (mDecisionEl) mDecisionEl.hidden = mPhase !== 'decide';
+      if (mAgainBtn) mAgainBtn.hidden = mPhase !== 'reveal';
+
+      if (mPhase === 'decide' && pickedDoor !== null && openedDoor !== null) {
+        const otherDoor = [0, 1, 2].find((d) => d !== pickedDoor && d !== openedDoor)!;
+        if (mStayBtn) mStayBtn.textContent = fmt(u.stayBtn, { n: pickedDoor + 1 });
+        if (mSwitchBtn) mSwitchBtn.textContent = fmt(u.switchBtn, { n: otherDoor + 1 });
+      }
+
+      if (mStatusEl) {
+        if (mState.kind === 'pick') {
+          mStatusEl.className = 'mc-pz-status-box';
+          mStatusEl.textContent = u.statusPick;
+        } else if (mState.kind === 'decide') {
+          mStatusEl.className = 'mc-pz-status-box';
+          mStatusEl.textContent = fmt(u.statusDecide, { d: mState.d });
+        } else if (mState.kind === 'won') {
+          mStatusEl.className = 'mc-pz-status-box is-success';
+          mStatusEl.textContent = fmt(u.statusWon, {
+            a: mState.a === 'stay' ? u.stayWord : u.switchWord,
+            d: mState.d,
+          });
+        } else if (mState.kind === 'lost') {
+          mStatusEl.className = 'mc-pz-status-box is-error';
+          mStatusEl.textContent = fmt(u.statusLost, {
+            a: mState.a === 'stay' ? u.stayWord : u.switchWord,
+            d: mState.d,
+          });
+        } else if (mState.kind === 'sim') {
+          mStatusEl.className = 'mc-pz-status-box is-success';
+          mStatusEl.textContent = u.statusSim;
+        }
+      }
+    }
+
+    function startMontyRound(): void {
+      mPhase = 'pick';
+      prizeDoor = Math.floor(Math.random() * 3);
+      pickedDoor = null;
+      openedDoor = null;
+      mState = { kind: 'pick' };
+      renderMonty();
+    }
+
+    function finishMonty(action: 'stay' | 'switch'): void {
+      if (mPhase !== 'decide' || pickedDoor === null || openedDoor === null) return;
+      const finalDoor =
+        action === 'stay'
+          ? pickedDoor
+          : [0, 1, 2].find((d) => d !== pickedDoor && d !== openedDoor)!;
+      pickedDoor = finalDoor;
+      mPhase = 'reveal';
+
+      const won = finalDoor === prizeDoor;
+      if (action === 'stay') {
+        stats.stayTotal++;
+        if (won) stats.stayWins++;
+      } else {
+        stats.switchTotal++;
+        if (won) stats.switchWins++;
+      }
+
+      if (won) {
+        playMcSuccess();
+        mState = { kind: 'won', a: action, d: finalDoor + 1 };
+      } else {
+        playMcError();
+        mState = { kind: 'lost', a: action, d: prizeDoor + 1 };
+      }
+      renderMonty();
+    }
+
+    doorBtns.forEach((btn, idx) => {
+      btn?.addEventListener('click', () => {
+        if (mPhase === 'pick') {
+          pickedDoor = idx;
+          const goatDoors = [0, 1, 2].filter((d) => d !== pickedDoor && d !== prizeDoor);
+          openedDoor = goatDoors[Math.floor(Math.random() * goatDoors.length)];
+          mPhase = 'decide';
+          playMcClick();
+          mState = { kind: 'decide', d: openedDoor + 1 };
+          renderMonty();
+        } else if (mPhase === 'decide' && idx !== openedDoor) {
+          finishMonty(idx === pickedDoor ? 'stay' : 'switch');
+        }
+      });
+    });
+
+    mStayBtn?.addEventListener('click', () => finishMonty('stay'));
+    mSwitchBtn?.addEventListener('click', () => finishMonty('switch'));
+    mAgainBtn?.addEventListener('click', () => {
+      playMcClick();
+      startMontyRound();
+    });
+
+    mSimBtn?.addEventListener('click', () => {
+      for (let i = 0; i < 100; i++) {
+        const prize = Math.floor(Math.random() * 3);
+        const pick = Math.floor(Math.random() * 3);
+        stats.stayTotal++;
+        if (pick === prize) stats.stayWins++;
+        stats.switchTotal++;
+        if (pick !== prize) stats.switchWins++;
+      }
+      playMcSuccess();
+      mState = { kind: 'sim' };
+      renderMonty();
+    });
+
+    mResetBtn?.addEventListener('click', () => {
+      stats.stayWins = 0;
+      stats.stayTotal = 0;
+      stats.switchWins = 0;
+      stats.switchTotal = 0;
+      playMcClick();
+      startMontyRound();
+    });
+
+    startMontyRound();
+
+    // 5. GAME 4: CHESS VS SDUPHY (FIDE Moves 1-4 -> Anarchy Override Turn 5+)
+    const chessBoardEl = document.getElementById('mc-chess-board');
+    const chessStageEl = document.getElementById('mc-chess-stage');
+    const cStatusEl = document.getElementById('mc-c-status');
+    const cDialogueEl = document.getElementById('mc-c-dialogue-text');
+    const cLogListEl = document.getElementById('mc-c-log-list');
+    const cLogTitleEl = document.getElementById('mc-c-log-title');
+    const cNewBtn = document.getElementById('mc-c-new');
+    const cArbiterBtn = document.getElementById('mc-c-arbiter');
+    const cArbiterCompanion = document.getElementById('mc-c-arbiter-companion');
+    const cArbiterText = document.getElementById('mc-c-arbiter-text');
+    const cArbiterSprite = document.getElementById('mc-c-arbiter-sprite');
+    const cRuleBadge = document.getElementById('mc-c-rule-badge');
+    const cChaosBadge = document.getElementById('mc-c-chaos-badge');
+    const cWhiteBadge = document.getElementById('mc-c-white-badge');
+    const cBlackBadge = document.getElementById('mc-c-black-badge');
+    const cFxBanner = document.getElementById('mc-c-fx-banner');
+    const cExodiaOverlay = document.getElementById('mc-c-exodia-overlay');
+    const cExodiaTitan = document.getElementById('mc-c-exodia-titan');
+    const cExodiaCards = document.getElementById('mc-c-exodia-cards');
+
+    let chessState: ChessMatchState = createInitialMatch();
+    let selectedSq: SquareCoord | null = null;
+    let legalForSelected: LegalMove[] = [];
+    let chessBusy = false;
+    let blackAiTimer: number | null = null;
+    let fxClearTimer: number | null = null;
+    let arbiterSummoned = false;
+    let lastAnarchyKind: 'pokemon' | 'nuke' | 'godzilla' | 'anime' | 'exodia' | null = null;
+
+    type ChessDialogueState =
+      | { kind: 'opener'; idx: number }
+      | { kind: 'bs'; move: 'pokemon' | 'nuke' | 'godzilla' | 'anime' | 'exodia' | 'emergency' }
+      | { kind: 'whiteWon' };
+
+    type ChessStatusState =
+      | { kind: 'whiteTurn' }
+      | { kind: 'whiteAnarchyTurn' }
+      | { kind: 'blackThinking' }
+      | { kind: 'check' }
+      | { kind: 'whiteWonImpossible' }
+      | { kind: 'whiteWonKingCapture' }
+      | { kind: 'blackWonFide' }
+      | { kind: 'blackWonAnarchy' }
+      | { kind: 'stalemate' };
+
+    let cDialogueState: ChessDialogueState = { kind: 'opener', idx: 0 };
+    let cStatusState: ChessStatusState = { kind: 'whiteTurn' };
+
+    function getPieceSvg(piece: ChessPiece): string {
+      if (piece.kind === 'charizard') {
+        return `<svg class="mc-c-piece is-boss" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <!-- Wings -->
+          <path d="M2.5 8C2 4.5 4.5 2.5 7.5 3.5C8 6 7 9.5 5 11.5L2.5 8Z" fill="#2aa3b8" stroke="#124852" stroke-width="1.2" stroke-linejoin="round" />
+          <path d="M21.5 8C22 4.5 19.5 2.5 16.5 3.5C16 6 17 9.5 19 11.5L21.5 8Z" fill="#2aa3b8" stroke="#124852" stroke-width="1.2" stroke-linejoin="round" />
+          <!-- Tail flame -->
+          <path d="M17 17C19 18 21 16 22 14C21 13 20 13.5 19.5 14C19 14.5 18 15 17 15.5" stroke="#f05a18" stroke-width="2" stroke-linecap="round" />
+          <circle cx="21.5" cy="13.5" r="1.5" fill="#ffd700" />
+          <!-- Dragon Body & Head -->
+          <path d="M12 4C9 4 7.5 6 7.5 8C7.5 9.5 8.5 10.5 9 11C8.5 12.5 8 14.5 8 17C8 19 10 20.5 12 20.5C14 20.5 16 19 16 17C16 14.5 15.5 12.5 15 11C15.5 10.5 16.5 9.5 16.5 8C16.5 6 15 4 12 4Z" fill="#f06a1f" stroke="#782c06" stroke-width="1.4" stroke-linejoin="round" />
+          <!-- Horns -->
+          <path d="M9.5 4.5L8 2 M14.5 4.5L16 2" stroke="#a33a04" stroke-width="1.6" stroke-linecap="round" />
+          <!-- Belly -->
+          <path d="M10.5 12C10 13.5 10 16 10.5 18C11.5 18.5 12.5 18.5 13.5 18C14 16 14 13.5 13.5 12Z" fill="#ffdf8a" />
+          <!-- Eyes -->
+          <circle cx="10.2" cy="7.5" r="0.8" fill="#146d82" />
+          <circle cx="13.8" cy="7.5" r="0.8" fill="#146d82" />
+        </svg>`;
+      }
+      if (piece.kind === 'godzilla') {
+        return `<svg class="mc-c-piece is-boss" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <!-- Cyan Dorsal Spikes -->
+          <path d="M15 3.5L17 5L15 6.5 M16.5 7.5L19 9.5L16.5 11 M17 12L19.5 14L17 16" stroke="#46f0ff" stroke-width="1.8" stroke-linecap="round" />
+          <!-- Kaiju Head & Snout -->
+          <path d="M13 5C11 4.5 9 5 7 5.5L5 7L5 10.5L7.5 11C8 12.5 8 14.5 7.5 17L6 19.5L9.5 20L11 17.5C11.5 17.5 12.5 17.5 13 17.5L14.5 20L18 19.5L16.5 16.5C17.5 13.5 17.5 9 15 6C14.5 5.5 13.8 5.2 13 5Z" fill="#2b3d30" stroke="#111c14" stroke-width="1.4" stroke-linejoin="round" />
+          <circle cx="8.5" cy="7.5" r="1" fill="#ff2222" />
+          <path d="M5.5 10H8" stroke="#ffffff" stroke-width="1" />
+        </svg>`;
+      }
+
+      const isW = piece.color === 'w';
+      const fill = isW ? '#ffffff' : '#20202a';
+      const stroke = isW ? '#101016' : '#f0f0fa';
+      const sw = isW ? 1.4 : 1.15;
+      const eye = isW ? '#101016' : '#ffffff';
+      const gold = isW ? '#e8a513' : '#ffd700';
+
+      if (piece.kind === 'p') {
+        // PAWN: Simple spherical head + conical body + clean flat base
+        return `<svg class="mc-c-piece" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="7.2" r="3.2" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" />
+          <path d="M9.5 11.5H14.5C15.5 14.5 16.5 16 17 17.5H7C7.5 16 8.5 14.5 9.5 11.5Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+          <path d="M6 18.5H18V21H6Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+        </svg>`;
+      }
+
+      if (piece.kind === 'r') {
+        // ROOK: Sturdy castle tower with 3 crenellations + central slit + wide base
+        return `<svg class="mc-c-piece" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5.5 5H8.5V7.5H10.5V5H13.5V7.5H15.5V5H18.5V9.5H5.5V5Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+          <path d="M7 10H17L16.2 16.5H7.8L7 10Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+          <path d="M12 12V15" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M5.5 17H18.5V19H5.5Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+          <path d="M5 19.5H19V21.5H5Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+        </svg>`;
+      }
+
+      if (piece.kind === 'n') {
+        // KNIGHT: Iconic arched horse head profile facing left
+        return `<svg class="mc-c-piece" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 19.5H19V21.5H5Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+          <path d="M16.5 17C16.5 13 16 9.5 14.5 5.5L13 2.5L12 4.5L9.5 6L6 9L5 10.5L5 12L7.5 12.5L9 11.5C7.5 13.5 7 15 6.5 17Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+          <circle cx="8.8" cy="8.5" r="0.9" fill="${eye}" />
+          <path d="M13.5 7L11.5 8.5 M14 10.5L12 11.5" stroke="${stroke}" stroke-width="1.2" stroke-linecap="round" />
+        </svg>`;
+      }
+
+      if (piece.kind === 'b') {
+        // BISHOP: Pointed oval mitre hat with diagonal slash (/) + top finial dot
+        return `<svg class="mc-c-piece" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="3.5" r="1.3" fill="${gold}" stroke="${stroke}" stroke-width="${sw}" />
+          <path d="M12 5.5C9 7 7.5 10 7.5 13C7.5 15 9 16 12 16C15 16 16.5 15 16.5 13C16.5 10 15 7 12 5.5Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+          <path d="M11 8.5L13.5 12.5" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" />
+          <path d="M8.5 16.5H15.5V18.5H8.5Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+          <path d="M6 19H18V21H6Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+        </svg>`;
+      }
+
+      if (piece.kind === 'q') {
+        // QUEEN: 5-spiked coronet tiara with jewels + elegant flared gown
+        return `<svg class="mc-c-piece" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M4.5 9L6.5 13.5H17.5L19.5 9L16 11L12 5.5L8 11L4.5 9Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+          <circle cx="4.5" cy="8" r="1" fill="${gold}" stroke="${stroke}" stroke-width="0.8" />
+          <circle cx="8" cy="10" r="1" fill="${gold}" stroke="${stroke}" stroke-width="0.8" />
+          <circle cx="12" cy="4.5" r="1.3" fill="${gold}" stroke="${stroke}" stroke-width="0.8" />
+          <circle cx="16" cy="10" r="1" fill="${gold}" stroke="${stroke}" stroke-width="0.8" />
+          <circle cx="19.5" cy="8" r="1" fill="${gold}" stroke="${stroke}" stroke-width="0.8" />
+          <path d="M7 14H17C16.5 16 16 17 15.5 18H8.5C8 17 7.5 16 7 14Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+          <path d="M5 19H19V21.5H5Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+        </svg>`;
+      }
+
+      // KING: Prominent Latin cross (+) on top of imperial crown
+      return `<svg class="mc-c-piece" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M12 2V6.5 M9.5 4H14.5" stroke="${gold}" stroke-width="2" stroke-linecap="square" />
+        <path d="M7 8C8.5 7 10 6.5 12 6.5C14 6.5 15.5 7 17 8C16.5 11 15.5 12.5 12 12.5C8.5 12.5 7.5 11 7 8Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+        <path d="M7 13.5H17L16.2 18H7.8L7 13.5Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+        <path d="M5 19H19V21.5H5Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" />
+      </svg>`;
+    }
+
+    function getExodiaCardSvg(idx: number): string {
+      if (idx === 0) {
+        return `<svg class="mc-card-art-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="7" y="2" width="3" height="5" fill="#f5c842" />
+          <rect x="6" y="7" width="5" height="3" fill="#6e7280" />
+          <rect x="7" y="8" width="3" height="1" fill="#353742" />
+          <rect x="3" y="9" width="3" height="2" fill="#9da1b0" />
+          <rect x="6" y="10" width="4" height="3" fill="#d9a320" />
+          <rect x="4" y="12" width="6" height="2" fill="#ffd866" />
+        </svg>`;
+      }
+      if (idx === 1) {
+        return `<svg class="mc-card-art-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="6" y="2" width="3" height="5" fill="#f5c842" />
+          <rect x="5" y="7" width="5" height="3" fill="#6e7280" />
+          <rect x="6" y="8" width="3" height="1" fill="#353742" />
+          <rect x="10" y="9" width="3" height="2" fill="#9da1b0" />
+          <rect x="6" y="10" width="4" height="3" fill="#d9a320" />
+          <rect x="6" y="12" width="6" height="2" fill="#ffd866" />
+        </svg>`;
+      }
+      if (idx === 2) {
+        return `<svg class="mc-card-art-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="10" y="2" width="3" height="5" fill="#f5c842" />
+          <rect x="8" y="7" width="5" height="3" fill="#6e7280" />
+          <rect x="9" y="8" width="3" height="1" fill="#353742" />
+          <rect x="12" y="9" width="3" height="2" fill="#9da1b0" />
+          <rect x="4" y="7" width="4" height="5" fill="#ffd866" />
+          <rect x="3" y="8" width="2" height="3" fill="#e0a824" />
+        </svg>`;
+      }
+      if (idx === 3) {
+        return `<svg class="mc-card-art-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+          <rect x="3" y="2" width="3" height="5" fill="#f5c842" />
+          <rect x="3" y="7" width="5" height="3" fill="#6e7280" />
+          <rect x="4" y="8" width="3" height="1" fill="#353742" />
+          <rect x="1" y="9" width="3" height="2" fill="#9da1b0" />
+          <rect x="8" y="7" width="4" height="5" fill="#ffd866" />
+          <rect x="11" y="8" width="2" height="3" fill="#e0a824" />
+        </svg>`;
+      }
+      return `<svg class="mc-card-art-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="2" y="1" width="2" height="4" fill="#ffd866" />
+        <rect x="12" y="1" width="2" height="4" fill="#ffd866" />
+        <rect x="4" y="3" width="8" height="4" fill="#d9a320" />
+        <rect x="7" y="1" width="2" height="3" fill="#ffe169" />
+        <rect x="5" y="7" width="6" height="5" fill="#f5c842" />
+        <rect x="5" y="8" width="2" height="1" fill="#ff1a1a" />
+        <rect x="9" y="8" width="2" height="1" fill="#ff1a1a" />
+        <rect x="7" y="12" width="2" height="3" fill="#c48e14" />
+      </svg>`;
+    }
+
+    function getFullExodiaTitanSvg(): string {
+      return `<svg class="mc-exodia-titan-svg" viewBox="0 0 64 44" shape-rendering="crispEdges" aria-hidden="true">
+        <rect x="24" y="0" width="16" height="44" fill="rgba(255, 215, 0, 0.12)" />
+        <rect x="16" y="8" width="32" height="28" fill="rgba(255, 220, 80, 0.15)" />
+        <rect x="8" y="14" width="48" height="16" fill="rgba(255, 230, 100, 0.1)" />
+        <polygon points="32,22 12,0 14,0 32,22" fill="#ffd700" opacity="0.35" />
+        <polygon points="32,22 52,0 50,0 32,22" fill="#ffd700" opacity="0.35" />
+        <polygon points="32,22 0,16 0,18 32,22" fill="#ffd700" opacity="0.3" />
+        <polygon points="32,22 64,16 64,18 32,22" fill="#ffd700" opacity="0.3" />
+        <rect x="8" y="16" width="14" height="6" fill="#e0a31b" />
+        <rect x="10" y="17" width="10" height="4" fill="#ffd859" />
+        <rect x="4" y="18" width="6" height="6" fill="#e0a31b" />
+        <rect x="3" y="19" width="3" height="4" fill="#ffd859" />
+        <rect x="13" y="15" width="4" height="8" fill="#585966" />
+        <rect x="14" y="16" width="2" height="6" fill="#8d8e9c" />
+        <rect x="10" y="24" width="2" height="3" fill="#8d8e9c" />
+        <rect x="8" y="26" width="3" height="2" fill="#8d8e9c" />
+        <rect x="6" y="27" width="2" height="2" fill="#8d8e9c" />
+        <rect x="42" y="16" width="14" height="6" fill="#e0a31b" />
+        <rect x="44" y="17" width="10" height="4" fill="#ffd859" />
+        <rect x="54" y="18" width="6" height="6" fill="#e0a31b" />
+        <rect x="58" y="19" width="3" height="4" fill="#ffd859" />
+        <rect x="47" y="15" width="4" height="8" fill="#585966" />
+        <rect x="48" y="16" width="2" height="6" fill="#8d8e9c" />
+        <rect x="52" y="24" width="2" height="3" fill="#8d8e9c" />
+        <rect x="53" y="26" width="3" height="2" fill="#8d8e9c" />
+        <rect x="56" y="27" width="2" height="2" fill="#8d8e9c" />
+        <rect x="18" y="16" width="10" height="8" fill="#c48a12" />
+        <rect x="36" y="16" width="10" height="8" fill="#c48a12" />
+        <rect x="19" y="17" width="8" height="6" fill="#ffd859" />
+        <rect x="37" y="17" width="8" height="6" fill="#ffd859" />
+        <rect x="24" y="18" width="16" height="18" fill="#c48a12" />
+        <rect x="25" y="19" width="14" height="16" fill="#e0a31b" />
+        <rect x="26" y="20" width="12" height="6" fill="#ffd859" />
+        <rect x="30" y="21" width="4" height="2" fill="#ffd700" stroke="#785305" stroke-width="0.5" />
+        <rect x="29" y="23" width="6" height="2" fill="#ffd700" />
+        <rect x="31" y="24" width="2" height="6" fill="#ffd700" />
+        <rect x="31" y="22" width="2" height="2" fill="#46f0ff" />
+        <rect x="27" y="28" width="10" height="3" fill="#a67107" />
+        <rect x="28" y="28" width="8" height="2" fill="#ffd859" />
+        <rect x="28" y="32" width="8" height="3" fill="#a67107" />
+        <rect x="29" y="32" width="6" height="2" fill="#ffd859" />
+        <rect x="18" y="4" width="3" height="10" fill="#ffd859" />
+        <rect x="20" y="10" width="3" height="6" fill="#c48a12" />
+        <rect x="16" y="2" width="3" height="4" fill="#ffd859" />
+        <rect x="14" y="1" width="3" height="2" fill="#ffeaa3" />
+        <rect x="43" y="4" width="3" height="10" fill="#ffd859" />
+        <rect x="41" y="10" width="3" height="6" fill="#c48a12" />
+        <rect x="45" y="2" width="3" height="4" fill="#ffd859" />
+        <rect x="47" y="1" width="3" height="2" fill="#ffeaa3" />
+        <rect x="28" y="2" width="8" height="6" fill="#ffd859" />
+        <rect x="31" y="0" width="2" height="3" fill="#ffeaa3" />
+        <rect x="29" y="4" width="6" height="2" fill="#2d3d66" />
+        <rect x="27" y="7" width="10" height="9" fill="#1b1b22" />
+        <rect x="28" y="8" width="8" height="7" fill="#c48a12" />
+        <rect x="29" y="9" width="6" height="5" fill="#ffd859" />
+        <rect x="29" y="11" width="2" height="1" fill="#ff1a1a" />
+        <rect x="33" y="11" width="2" height="1" fill="#ff1a1a" />
+        <rect x="31" y="16" width="2" height="4" fill="#ffd859" stroke="#785305" stroke-width="0.4" />
+      </svg>`;
+    }
+
+    function renderExodiaOverlay(): void {
+      if (!cExodiaOverlay || !cExodiaCards) return;
+      const u = getUi().chess;
+      if (cExodiaTitan) {
+        setStaticSvg(cExodiaTitan, getFullExodiaTitanSvg());
+      }
+      cExodiaCards.replaceChildren();
+      u.exodiaCards.forEach((label, idx) => {
+        const card = document.createElement('div');
+        card.className = 'mc-exodia-card';
+        card.style.animationDelay = `${idx * 80}ms`;
+
+        const header = document.createElement('div');
+        header.className = 'mc-card-header';
+        const kind = document.createElement('span');
+        kind.className = 'mc-card-kind';
+        kind.textContent = idx === 4 ? 'HEAD' : 'LIMB';
+        header.appendChild(kind);
+
+        const art = document.createElement('div');
+        art.className = 'mc-card-art';
+        setStaticSvg(art, getExodiaCardSvg(idx));
+
+        const name = document.createElement('span');
+        name.className = 'mc-card-name';
+        name.textContent = label;
+
+        card.append(header, art, name);
+        cExodiaCards.appendChild(card);
+      });
+      cExodiaOverlay.hidden = false;
+    }
+
+    function renderChessChrome(): void {
+      const lang = getLang();
+      const m = meta.chess;
+      const u = getUi().chess;
+      if (!u) return;
+
+      const heading = document.getElementById('pz-heading-chess');
+      const sub = document.getElementById('pz-sub-chess');
+      if (chessState.anarchyActive) {
+        if (heading) heading.textContent = u.anarchyHeading;
+        if (sub) sub.textContent = u.anarchySubtitle;
+      } else if (m) {
+        if (heading) heading.textContent = m.heading[lang] ?? m.heading.en;
+        if (sub) sub.textContent = m.subtitle[lang] ?? m.subtitle.en;
+      }
+
+      if (cWhiteBadge) cWhiteBadge.textContent = u.whiteBadge;
+      if (cBlackBadge) cBlackBadge.textContent = u.blackBadge;
+      if (cRuleBadge) {
+        cRuleBadge.textContent = chessState.anarchyActive ? u.ruleSuspended : u.ruleStandard;
+        cRuleBadge.className = chessState.anarchyActive
+          ? 'mc-stat-pill is-danger'
+          : 'mc-stat-pill is-gold';
+      }
+      if (cChaosBadge) {
+        cChaosBadge.hidden = !chessState.anarchyActive;
+        cChaosBadge.textContent = fmt(u.chaosSeen, { c: chessState.usedAnarchy.length });
+      }
+      if (cLogTitleEl) cLogTitleEl.textContent = u.moveLogTitle;
+      if (cNewBtn) cNewBtn.textContent = u.newMatchBtn;
+      if (cArbiterBtn) {
+        cArbiterBtn.textContent = u.arbiterBtn;
+        cArbiterBtn.hidden = !chessState.anarchyActive;
+      }
+
+      if (cDialogueEl) {
+        if (cDialogueState.kind === 'opener') {
+          cDialogueEl.textContent = u.openerLines[cDialogueState.idx % u.openerLines.length];
+        } else if (cDialogueState.kind === 'whiteWon') {
+          cDialogueEl.textContent = u.whiteWonDialogue;
+        } else {
+          cDialogueEl.textContent = u.bsDialogue[cDialogueState.move];
+        }
+      }
+
+      if (cArbiterCompanion) {
+        cArbiterCompanion.hidden = !arbiterSummoned;
+      }
+      if (arbiterSummoned && cArbiterText && lastAnarchyKind) {
+        cArbiterText.textContent = u.arbiterByEvent[lastAnarchyKind];
+      }
+
+      if (cStatusEl) {
+        if (cStatusState.kind === 'whiteWonKingCapture') {
+          cStatusEl.className = 'mc-pz-status-box is-success';
+          cStatusEl.textContent = u.statusWhiteWonKingCapture;
+        } else if (cStatusState.kind === 'whiteWonImpossible') {
+          cStatusEl.className = 'mc-pz-status-box is-success';
+          cStatusEl.textContent = u.statusWhiteWonImpossible;
+        } else if (cStatusState.kind === 'blackWonFide' || cStatusState.kind === 'blackWonAnarchy') {
+          cStatusEl.className = 'mc-pz-status-box is-error';
+          cStatusEl.textContent =
+            cStatusState.kind === 'blackWonFide' ? u.statusBlackWonFide : u.statusBlackWonAnarchy;
+        } else if (cStatusState.kind === 'check') {
+          cStatusEl.className = 'mc-pz-status-box is-error';
+          cStatusEl.textContent = u.statusCheck;
+        } else if (cStatusState.kind === 'blackThinking') {
+          cStatusEl.className = 'mc-pz-status-box';
+          cStatusEl.textContent = u.statusBlackThinking;
+        } else if (cStatusState.kind === 'stalemate') {
+          cStatusEl.className = 'mc-pz-status-box';
+          cStatusEl.textContent = u.statusStalemate;
+        } else if (cStatusState.kind === 'whiteAnarchyTurn') {
+          cStatusEl.className = 'mc-pz-status-box';
+          cStatusEl.textContent = u.statusWhiteAnarchyTurn;
+        } else {
+          cStatusEl.className = 'mc-pz-status-box';
+          cStatusEl.textContent = u.statusWhiteTurn;
+        }
+      }
+    }
+
+    function renderChessBoardAndLog(): void {
+      if (chessBoardEl) {
+        chessBoardEl.replaceChildren();
+        for (let r = 0; r < 8; r++) {
+          for (let c = 0; c < 8; c++) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isDark = (r + c) % 2 === 1;
+            const terrain = chessState.terrain[r][c];
+            const piece = chessState.board[r][c];
+            const isSelected = selectedSq !== null && selectedSq.r === r && selectedSq.c === c;
+            const legalMatch = legalForSelected.find((m) => m.to.r === r && m.to.c === c);
+            const isLast =
+              (chessState.lastMoveFrom?.r === r && chessState.lastMoveFrom?.c === c) ||
+              (chessState.lastMoveTo?.r === r && chessState.lastMoveTo?.c === c);
+            const isKingCheck =
+              piece && piece.kind === 'k' && chessState.inCheck === piece.color;
+
+            btn.className = [
+              'mc-c-cell',
+              isDark ? 'is-dark' : 'is-light',
+              terrain !== 'normal' ? `terrain-${terrain}` : '',
+              isSelected ? 'is-selected' : '',
+              legalMatch ? (legalMatch.isCapture ? 'is-legal-capture' : 'is-legal-move') : '',
+              isLast ? 'is-last-move' : '',
+              isKingCheck ? 'is-in-check' : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+
+            btn.setAttribute('aria-label', coordToAlg(r, c));
+            if (terrain === 'crater') {
+              setStaticSvg(
+                btn,
+                `<svg class="mc-c-crater-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                <rect x="2" y="2" width="12" height="12" fill="#18121e" />
+                <rect x="4" y="4" width="8" height="8" fill="#0d0912" />
+                <rect x="3" y="7" width="3" height="2" fill="#5e2a84" />
+                <rect x="9" y="5" width="3" height="2" fill="#5e2a84" />
+              </svg>`
+              );
+            } else if (piece) {
+              setStaticSvg(btn, getPieceSvg(piece));
+            }
+
+            btn.addEventListener('click', () => handleChessSquareClick(r, c));
+            chessBoardEl.appendChild(btn);
+          }
+        }
+      }
+
+      if (cLogListEl) {
+        cLogListEl.replaceChildren();
+        chessState.moveLog.forEach((entry) => {
+          const row = document.createElement('div');
+          row.className = 'mc-c-log-row';
+          const num = document.createElement('span');
+          num.className = 'mc-c-log-num';
+          num.textContent = `${entry.moveNumber}.`;
+          const w = document.createElement('span');
+          w.className = 'mc-c-log-w';
+          w.textContent = entry.white ?? '...';
+          const b = document.createElement('span');
+          b.className = entry.blackIsAnarchy ? 'mc-c-log-b is-anarchy' : 'mc-c-log-b';
+          b.textContent = entry.black ?? '';
+          row.append(num, w, b);
+          cLogListEl.appendChild(row);
+        });
+        cLogListEl.scrollTop = cLogListEl.scrollHeight;
+      }
+
+      renderChessChrome();
+    }
+
+    function playAnarchyFx(event: AnarchyEvent): void {
+      if (fxClearTimer !== null) {
+        window.clearTimeout(fxClearTimer);
+        fxClearTimer = null;
+      }
+
+      const u = getUi().chess;
+      if (cFxBanner) {
+        cFxBanner.textContent = u.bsMoveBanner[event.kind];
+        cFxBanner.className = `mc-fx-banner is-${event.kind}`;
+        cFxBanner.hidden = false;
+      }
+
+      if (chessStageEl) {
+        chessStageEl.classList.remove('is-shaking');
+        void chessStageEl.offsetWidth;
+        chessStageEl.classList.add('is-shaking');
+      }
+
+      if (event.kind === 'nuke') {
+        playMcSiren();
+        window.setTimeout(() => playMcExplosion(), 160);
+      } else if (event.kind === 'godzilla') {
+        playMcExplosion();
+        window.setTimeout(() => playMcLaser(), 140);
+      } else if (event.kind === 'exodia') {
+        playMcLaser();
+        renderExodiaOverlay();
+      } else {
+        playMcLaser();
+      }
+
+      fxClearTimer = window.setTimeout(() => {
+        if (cFxBanner) cFxBanner.hidden = true;
+        if (chessStageEl) chessStageEl.classList.remove('is-shaking');
+        if (cExodiaOverlay && event.kind !== 'exodia') cExodiaOverlay.hidden = true;
+      }, 1700);
+    }
+
+    function triggerBlackTurn(emergencyExodia = false): void {
+      chessBusy = true;
+      cStatusState = { kind: 'blackThinking' };
+      renderChessChrome();
+
+      blackAiTimer = window.setTimeout(() => {
+        blackAiTimer = null;
+
+        if (!emergencyExodia && chessState.blackMovesPlayed < 4) {
+          const aiMove = chooseNormalBlackMove(chessState);
+          if (aiMove) {
+            const res = executeStandardMove(chessState, aiMove);
+            chessState = res.state;
+            playMcChessMove();
+            cDialogueState = { kind: 'opener', idx: chessState.blackMovesPlayed - 1 };
+
+            if (chessState.winner === 'b') {
+              cStatusState = { kind: 'blackWonFide' };
+              playMcError();
+            } else if (chessState.drawReason === 'stalemate') {
+              cStatusState = { kind: 'stalemate' };
+            } else if (chessState.inCheck === 'w') {
+              cStatusState = { kind: 'check' };
+            } else {
+              cStatusState = { kind: 'whiteTurn' };
+            }
+          }
+        } else {
+          // Turn 5+ or Emergency Checkmate Counter: ANARCHY OVERRIDE!
+          const { state: afterBs, event } = executeAnarchyBlackTurn(chessState, emergencyExodia);
+          chessState = afterBs;
+          lastAnarchyKind = event.kind;
+          cDialogueState = {
+            kind: 'bs',
+            move: emergencyExodia ? 'emergency' : event.kind,
+          };
+          playAnarchyFx(event);
+
+          if (chessState.winner === 'b') {
+            cStatusState = { kind: 'blackWonAnarchy' };
+          } else if (chessState.inCheck === 'w') {
+            cStatusState = { kind: 'check' };
+          } else {
+            cStatusState = { kind: 'whiteAnarchyTurn' };
+          }
+        }
+
+        chessBusy = false;
+        renderChessBoardAndLog();
+      }, 420);
+    }
+
+    function handleChessSquareClick(r: number, c: number): void {
+      if (chessBusy || chessState.winner || chessState.drawReason || chessState.turn !== 'w') return;
+
+      const chosenMove = legalForSelected.find((m) => m.to.r === r && m.to.c === c);
+      if (chosenMove) {
+        selectedSq = null;
+        legalForSelected = [];
+        const res = executeStandardMove(chessState, chosenMove);
+        chessState = res.state;
+        playMcChessMove();
+
+        if (chessState.winner === 'w') {
+          cStatusState = { kind: 'whiteWonKingCapture' };
+          cDialogueState = { kind: 'whiteWon' };
+          playMcSuccess();
+          renderChessBoardAndLog();
+          return;
+        }
+
+        if (res.checkmateAgainstBlack) {
+          cStatusState = { kind: 'whiteWonImpossible' };
+          renderChessBoardAndLog();
+          triggerBlackTurn(true);
+          return;
+        }
+
+        renderChessBoardAndLog();
+        triggerBlackTurn(false);
+        return;
+      }
+
+      const clickedPiece = chessState.board[r][c];
+      if (clickedPiece && clickedPiece.color === 'w') {
+        if (selectedSq && selectedSq.r === r && selectedSq.c === c) {
+          selectedSq = null;
+          legalForSelected = [];
+        } else {
+          selectedSq = { r, c };
+          legalForSelected = getLegalMovesForSquare(chessState, r, c);
+          playMcClick();
+        }
+        renderChessBoardAndLog();
+      } else if (selectedSq) {
+        selectedSq = null;
+        legalForSelected = [];
+        renderChessBoardAndLog();
+      }
+    }
+
+    function resetChessMatch(): void {
+      if (blackAiTimer !== null) {
+        window.clearTimeout(blackAiTimer);
+        blackAiTimer = null;
+      }
+      if (fxClearTimer !== null) {
+        window.clearTimeout(fxClearTimer);
+        fxClearTimer = null;
+      }
+      chessState = createInitialMatch();
+      selectedSq = null;
+      legalForSelected = [];
+      chessBusy = false;
+      arbiterSummoned = false;
+      lastAnarchyKind = null;
+      cDialogueState = { kind: 'opener', idx: 0 };
+      cStatusState = { kind: 'whiteTurn' };
+      if (cFxBanner) cFxBanner.hidden = true;
+      if (cExodiaOverlay) cExodiaOverlay.hidden = true;
+      if (chessStageEl) chessStageEl.classList.remove('is-shaking');
+      renderChessBoardAndLog();
+    }
+
+    cNewBtn?.addEventListener('click', () => {
+      playMcClick();
+      resetChessMatch();
+    });
+
+    function summonOrCycleArbiter(): void {
+      if (!lastAnarchyKind) return;
+      playMcError();
+      arbiterSummoned = true;
+      renderChessChrome();
+      if (cArbiterSprite) {
+        cArbiterSprite.classList.remove('is-boinging');
+        void cArbiterSprite.offsetWidth;
+        cArbiterSprite.classList.add('is-boinging');
+      }
+    }
+
+    cArbiterBtn?.addEventListener('click', summonOrCycleArbiter);
+    cArbiterSprite?.addEventListener('click', summonOrCycleArbiter);
+
+    resetChessMatch();
+
+    // 6. Full Reactive Localization Sync
+    function applyAllPuzzleLocalization(): void {
+      const lang = getLang();
+      (['queens', 'hats', 'monty', 'chess'] as PuzzleGameId[]).forEach((id) => {
+        const m = meta[id];
+        if (!m) return;
+        const tabLbl = document.querySelector(`[data-pz-tab-label="${id}"]`);
+        if (tabLbl) tabLbl.textContent = m.tabLabel[lang] ?? m.tabLabel.en;
+        if (id !== 'queens' && !(id === 'chess' && chessState.anarchyActive)) {
+          const heading = document.getElementById(`pz-heading-${id}`);
+          if (heading) heading.textContent = m.heading[lang] ?? m.heading.en;
+          const sub = document.getElementById(`pz-sub-${id}`);
+          if (sub) sub.textContent = m.subtitle[lang] ?? m.subtitle.en;
+        }
+        const lTitle = document.getElementById(
+          id === 'queens'
+            ? 'mc-q-logic-title'
+            : id === 'hats'
+              ? 'mc-h-logic-title'
+              : id === 'monty'
+                ? 'mc-m-logic-title'
+                : 'mc-c-logic-title'
+        );
+        if (lTitle) lTitle.textContent = m.logicTitle[lang] ?? m.logicTitle.en;
+        const lBody = document.getElementById(
+          id === 'queens'
+            ? 'mc-q-logic-body'
+            : id === 'hats'
+              ? 'mc-h-logic-body'
+              : id === 'monty'
+                ? 'mc-m-logic-body'
+                : 'mc-c-logic-body'
+        );
+        if (lBody) {
+          lBody.replaceChildren();
+          (m.logicBody[lang] ?? m.logicBody.en).forEach((text) => {
+            const p = document.createElement('p');
+            p.textContent = text;
+            lBody.appendChild(p);
+          });
+        }
+      });
+
+      renderQueensStatus();
+      renderHats();
+      renderMonty();
+      renderChessChrome();
+    }
+
+    renderQueens(false);
+    applyAllPuzzleLocalization();
+    window.addEventListener('mc:langchange', applyAllPuzzleLocalization);
+
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        if (blackAiTimer !== null) window.clearTimeout(blackAiTimer);
+        if (fxClearTimer !== null) window.clearTimeout(fxClearTimer);
+        window.removeEventListener('mc:langchange', applyAllPuzzleLocalization);
+      },
+      { once: true }
+    );
+  });
+</script>
+
+<style>
+  .mc-pz-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    filter: brightness(0.42);
+  }
+
+  .mc-pz-vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(circle at center, transparent 35%, rgba(0, 0, 0, 0.7) 100%);
+  }
+
+  .mc-pz-shell {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  /* Tabs Bar */
+  .mc-tabs-bar {
+    display: flex;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+  }
+
+  .mc-tab-btn {
+    height: 40px;
+    padding: 0 1rem;
+    font-size: 0.9rem;
+  }
+
+  .mc-tab-btn.is-active {
+    background-color: #7c86be;
+    box-shadow:
+      inset 2px 2px 0 #bdc6ff,
+      inset -2px -4px 0 #525982;
+    color: #ffffa0;
+    text-shadow: 2px 2px 0 #3f3f28;
+  }
+
+  /* Classic #c6c6c6 Inventory Panel */
+  .mc-inv-panel {
+    border: 2px solid #000000;
+    background: #c6c6c6;
+    box-shadow:
+      inset 3px 3px 0 #ffffff,
+      inset -3px -3px 0 #555555,
+      0 14px 36px rgba(0, 0, 0, 0.6);
+    padding: 1.15rem;
+    color: #1e1e1e;
+  }
+
+  .mc-pz-panel:not([hidden]) {
+    animation: mc-pz-fade 150ms ease-out;
+  }
+
+  @keyframes mc-pz-fade {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .mc-panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.85rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.9rem;
+  }
+
+  .mc-inv-title {
+    margin: 0;
+    font-size: clamp(1.15rem, 2.5vw, 1.45rem);
+    color: #2b2b2b;
+    text-shadow: 1px 1px 0 #ffffff;
+  }
+
+  .mc-inv-sub {
+    margin: 0.3rem 0 0;
+    color: #4b4b4b;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    max-width: 62ch;
+  }
+
+  .mc-pz-badges {
+    display: flex;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+
+  .mc-stat-pill {
+    padding: 0.25rem 0.55rem;
+    border: 2px solid #000000;
+    background: #353540;
+    color: #ffffff;
+    font-size: 0.76rem;
+    text-shadow: 1px 1px 0 #000000;
+  }
+
+  .mc-stat-pill.is-gold {
+    background: #5b4815;
+    color: #ffdf6a;
+  }
+
+  .mc-stat-pill.is-danger {
+    background: #702020;
+    color: #ffaaaa;
+  }
+
+  .mc-stat-pill.is-diamond {
+    background: #145a63;
+    color: #9df9ef;
+  }
+
+  .mc-stat-pill.is-iron {
+    background: #5a5a64;
+    color: #f4f4f8;
+  }
+
+  .mc-pz-viewport {
+    border: 2px solid #000000;
+    background: #141418;
+    box-shadow:
+      inset 2px 2px 0 #0b0b0e,
+      inset -2px -2px 0 #3a3a44;
+    padding: 1rem;
+    color: #e6e6e6;
+  }
+
+  .mc-pz-status-box {
+    border: 2px solid #353542;
+    background: #1c1c24;
+    padding: 0.65rem 0.85rem;
+    font-size: 0.86rem;
+    line-height: 1.5;
+    color: #e4e4ec;
+  }
+
+  .mc-pz-status-box.is-success {
+    border-color: #3f9142;
+    background: #182b1a;
+    color: #8fff94;
+  }
+
+  .mc-pz-status-box.is-error {
+    border-color: #a33434;
+    background: #2c1616;
+    color: #ff9c9c;
+  }
+
+  .mc-btn-sm {
+    height: 34px;
+    padding: 0 0.75rem;
+    font-size: 0.82rem;
+  }
+
+  .mc-btn-gold {
+    background-color: #7c631c;
+    box-shadow:
+      inset 2px 2px 0 #c9a642,
+      inset -2px -4px 0 #4f3d0e;
+    color: #fff3b0;
+  }
+
+  .mc-btn-diamond {
+    background-color: #1c7e76;
+    box-shadow:
+      inset 2px 2px 0 #4aedda,
+      inset -2px -4px 0 #114c47;
+    color: #e2fffc;
+  }
+
+  .mc-btn-iron {
+    background-color: #6a6a74;
+    box-shadow:
+      inset 2px 2px 0 #d8d8e0,
+      inset -2px -4px 0 #3b3b42;
+    color: #ffffff;
+  }
+
+  .mc-pz-logic {
+    margin-top: 0.85rem;
+    border: 2px solid #2e2e38;
+    background: #191920;
+    padding: 0.55rem 0.8rem;
+  }
+
+  .mc-pz-logic summary {
+    cursor: pointer;
+    font-size: 0.84rem;
+    color: #55ffff;
+    user-select: none;
+  }
+
+  .mc-pz-logic-body {
+    margin-top: 0.55rem;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: #c8c8d4;
+  }
+
+  .mc-pz-logic-body p {
+    margin: 0.35rem 0 0;
+  }
+
+  /* GAME 1: N-QUEENS (Dynamic N + Always-On Full-Square Threats) */
+  .mc-queens-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 380px) minmax(260px, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .mc-queens-board {
+    --q-n: 5;
+    display: grid;
+    width: min(380px, 100%);
+    aspect-ratio: 1 / 1;
+    justify-self: center;
+    grid-template-columns: repeat(var(--q-n), minmax(0, 1fr));
+    grid-template-rows: repeat(var(--q-n), minmax(0, 1fr));
+    border: 3px solid #000000;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  }
+
+  :global(.mc-q-cell) {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: background-color 90ms ease-out;
+  }
+
+  :global(.mc-q-cell.is-light) {
+    background: #92929d;
+  }
+
+  :global(.mc-q-cell.is-dark) {
+    background: #53535e;
+  }
+
+  :global(.mc-q-cell.is-light.is-threat) {
+    background: #a45a5a;
+    box-shadow: inset 0 0 0 2px rgba(255, 145, 135, 0.48);
+  }
+
+  :global(.mc-q-cell.is-dark.is-threat) {
+    background: #703939;
+    box-shadow: inset 0 0 0 2px rgba(255, 145, 135, 0.48);
+  }
+
+  :global(.mc-q-cell:hover) {
+    outline: 2px solid #ffffa0;
+    outline-offset: -2px;
+    z-index: 1;
+  }
+
+  :global(.mc-q-cell.is-conflict) {
+    background: #c62828 !important;
+    box-shadow: inset 0 0 0 2px #ff9a9a;
+  }
+
+  :global(.mc-q-crown) {
+    display: none;
+    width: 66%;
+    height: 66%;
+    pointer-events: none;
+  }
+
+  :global(.mc-q-cell.has-queen .mc-q-crown) {
+    display: block;
+  }
+
+  .mc-pz-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .mc-pz-controls {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .mc-q-size-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .mc-q-size-readout {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 52px;
+    height: 32px;
+    padding: 0 0.5rem;
+    border: 2px solid #000000;
+    background: #14141a;
+    color: #ffffa0;
+    font-size: 0.8rem;
+    line-height: 1;
+    letter-spacing: 0.04em;
+  }
+
+  .mc-q-size-group .mc-btn-sm:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  /* GAME 2: 4 PRISONER HELMETS (3 - WALL - 1 with Steve) */
+  .mc-hats-stage {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 22px 1fr;
+    gap: 0.65rem;
+    align-items: stretch;
+    margin-bottom: 1rem;
+  }
+
+  .mc-brick-wall {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #000000;
+    background: repeating-linear-gradient(
+      0deg,
+      #7c392b 0px,
+      #7c392b 10px,
+      #3b1c15 10px,
+      #3b1c15 12px
+    );
+  }
+
+  .mc-wall-tag {
+    writing-mode: vertical-rl;
+    font-size: 0.68rem;
+    letter-spacing: 0.12em;
+    color: #ffffff;
+    text-shadow: 1px 1px 0 #000000;
+  }
+
+  .mc-prisoner-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.75rem 0.5rem;
+    border: 2px solid #000000;
+    background: #24242e;
+    box-shadow:
+      inset 2px 2px 0 #3f3f4e,
+      inset -2px -2px 0 #14141a;
+    color: #ffffff;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .mc-prisoner-card:hover:not(:disabled) {
+    background: #333548;
+    border-color: #ffffa0;
+  }
+
+  .mc-prisoner-card.is-selected {
+    background: #2c3556;
+    border-color: #55ffff;
+  }
+
+  .mc-prisoner-card:disabled {
+    cursor: default;
+  }
+
+  .mc-steve-svg {
+    display: block;
+  }
+
+  .mc-helmet-layer {
+    display: none;
+  }
+
+  .mc-steve-svg[data-helmet='unknown'] .mc-helmet-layer.is-unknown {
+    display: block;
+  }
+
+  .mc-steve-svg[data-helmet='diamond'] .mc-helmet-layer.is-diamond {
+    display: block;
+  }
+
+  .mc-steve-svg[data-helmet='iron'] .mc-helmet-layer.is-iron {
+    display: block;
+  }
+
+  .mc-p-hat {
+    padding: 0.18rem 0.55rem;
+    border: 2px solid #000000;
+    background: #3d3d4a;
+    font-size: 0.74rem;
+    font-weight: 700;
+  }
+
+  .mc-p-hat.is-diamond {
+    background: #177870;
+    color: #bafff7;
+  }
+
+  .mc-p-hat.is-iron {
+    background: #8a8a96;
+    color: #ffffff;
+  }
+
+  .mc-p-name {
+    font-size: 0.92rem;
+    color: #ffffa0;
+  }
+
+  .mc-p-sight {
+    font-size: 0.72rem;
+    color: #a9b2c6;
+    text-align: center;
+  }
+
+  .mc-hats-panel-lower {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .mc-hats-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+  }
+
+  .mc-hats-call-group,
+  .mc-hats-reset-group {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  /* GAME 3: MONTY HALL */
+  .mc-doors-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.85rem;
+    margin-bottom: 1rem;
+  }
+
+  .mc-door-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.85rem 0.6rem;
+    border: 2px solid #000000;
+    background: #22222b;
+    box-shadow:
+      inset 2px 2px 0 #3b3b49,
+      inset -2px -2px 0 #121217;
+    color: #ffffff;
+    font-family: inherit;
+    cursor: pointer;
+  }
+
+  .mc-door-card:hover {
+    border-color: #ffffa0;
+    background: #2a2b39;
+  }
+
+  .mc-door-card.is-picked {
+    border-color: #55ffff;
+    box-shadow:
+      inset 2px 2px 0 #55ffff,
+      inset -2px -2px 0 #1d5764;
+  }
+
+  .mc-door-label {
+    font-size: 0.86rem;
+    color: #ffffa0;
+  }
+
+  .mc-door-visual {
+    display: grid;
+    place-items: center;
+    height: 88px;
+  }
+
+  .mc-door-svg {
+    display: none;
+  }
+
+  .mc-door-card:not(.is-open) .mc-door-svg.is-closed {
+    display: block;
+  }
+
+  .mc-door-card.is-open.has-diamond .mc-door-svg.is-diamond {
+    display: block;
+  }
+
+  .mc-door-card.is-open.has-goat .mc-door-svg.is-goat {
+    display: block;
+  }
+
+  .mc-door-tag {
+    padding: 0.16rem 0.45rem;
+    border: 1px solid #000000;
+    background: #14141a;
+    font-size: 0.72rem;
+    color: #c6c6d4;
+  }
+
+  .mc-door-card.is-open.has-diamond .mc-door-tag {
+    background: #144d5e;
+    color: #7df2ff;
+  }
+
+  .mc-monty-controls {
+    display: flex;
+    gap: 0.55rem;
+    flex-wrap: wrap;
+    margin: 0.85rem 0;
+  }
+
+  .mc-monty-decision {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .mc-monty-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.85rem;
+    padding: 0.75rem;
+    border: 2px solid #2b2b36;
+    background: #1a1a22;
+  }
+
+  .mc-stat-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  .mc-stat-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    color: #d7d7e4;
+  }
+
+  .mc-bar-track {
+    height: 14px;
+    border: 2px solid #000000;
+    background: #0d0d12;
+  }
+
+  .mc-bar-fill {
+    height: 100%;
+    transition: width 220ms ease-out;
+  }
+
+  .mc-bar-fill.is-stay {
+    background: #c78b3c;
+  }
+
+  .mc-bar-fill.is-switch {
+    background: #46d4ff;
+  }
+
+  /* GAME 4: CHESS VS SDUPHY */
+  .mc-c-dialogue-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0.85rem;
+    margin-bottom: 1rem;
+    border: 2px solid #000000;
+    background: #1d1d27;
+    box-shadow:
+      inset 2px 2px 0 #313142,
+      inset -2px -2px 0 #111118;
+  }
+
+  .mc-c-avatar {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border: 2px solid #000000;
+    background: #121218;
+    overflow: hidden;
+  }
+
+  .mc-c-avatar-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    image-rendering: pixelated;
+    display: block;
+  }
+
+  .mc-c-dialogue-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+
+  .mc-c-speaker {
+    font-size: 0.7rem;
+    letter-spacing: 0.08em;
+    color: #ffcf40;
+  }
+
+  .mc-c-dialogue-text {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.4;
+    color: #e8e8f2;
+  }
+
+  .mc-chess-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 528px) minmax(260px, 1fr);
+    gap: 1.25rem;
+    align-items: start;
+  }
+
+  .mc-chess-stage {
+    position: relative;
+    width: min(528px, 100%);
+    justify-self: center;
+  }
+
+  .mc-chess-stage.is-shaking {
+    animation: mc-board-shake 360ms steps(4, end);
+  }
+
+  @keyframes mc-board-shake {
+    0% {
+      transform: translate(0, 0);
+    }
+    20% {
+      transform: translate(-5px, 3px);
+    }
+    40% {
+      transform: translate(5px, -4px);
+    }
+    60% {
+      transform: translate(-4px, -2px);
+    }
+    80% {
+      transform: translate(4px, 3px);
+    }
+    100% {
+      transform: translate(0, 0);
+    }
+  }
+
+  .mc-chess-board {
+    display: grid;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    grid-template-rows: repeat(8, minmax(0, 1fr));
+    border: 3px solid #000000;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+  }
+
+  :global(.mc-c-cell) {
+    position: relative;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid rgba(0, 0, 0, 0.35);
+    cursor: pointer;
+    transition: background-color 80ms ease-out;
+  }
+
+  :global(.mc-c-cell.is-light) {
+    background: #9a9aa6;
+  }
+
+  :global(.mc-c-cell.is-dark) {
+    background: #585866;
+  }
+
+  :global(.mc-c-cell.terrain-scorched) {
+    background: #47281e !important;
+    box-shadow: inset 0 0 0 1px rgba(255, 118, 54, 0.45);
+  }
+
+  :global(.mc-c-cell.terrain-crater) {
+    background: #140f19 !important;
+    cursor: not-allowed;
+  }
+
+  :global(.mc-c-cell.terrain-domain.is-light) {
+    background: #243b6b;
+    box-shadow: inset 0 0 0 1px rgba(102, 224, 255, 0.25);
+  }
+
+  :global(.mc-c-cell.terrain-domain.is-dark) {
+    background: #121b38;
+    box-shadow: inset 0 0 0 1px rgba(102, 224, 255, 0.16);
+  }
+
+  :global(.mc-c-cell.is-last-move) {
+    box-shadow: inset 0 0 0 2px rgba(255, 224, 102, 0.55);
+  }
+
+  :global(.mc-c-cell.is-selected) {
+    background: #3d6b8e !important;
+    box-shadow: inset 0 0 0 2px #7df2ff;
+  }
+
+  :global(.mc-c-cell.is-in-check) {
+    background: #b52424 !important;
+    box-shadow: inset 0 0 0 2px #ff9b9b;
+  }
+
+  :global(.mc-c-cell.is-legal-move::after) {
+    content: '';
+    position: absolute;
+    width: 28%;
+    height: 28%;
+    background: rgba(125, 255, 168, 0.72);
+    border: 1px solid #0e381c;
+    pointer-events: none;
+  }
+
+  :global(.mc-c-cell.is-legal-capture) {
+    box-shadow: inset 0 0 0 3px #ff6e6e !important;
+  }
+
+  :global(.mc-c-piece) {
+    width: 84%;
+    height: 84%;
+    pointer-events: none;
+    filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5));
+  }
+
+  :global(.mc-c-crater-svg) {
+    width: 78%;
+    height: 78%;
+    pointer-events: none;
+  }
+
+  :global(.mc-c-piece.is-boss) {
+    width: 92%;
+    height: 92%;
+  }
+
+  .mc-chess-fx {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    z-index: 4;
+  }
+
+  .mc-fx-banner {
+    padding: 0.45rem 0.85rem;
+    border: 2px solid #000000;
+    background: rgba(20, 14, 24, 0.92);
+    color: #ffdf6a;
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-align: center;
+    text-shadow: 2px 2px 0 #000000;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.75);
+  }
+
+  .mc-fx-banner.is-nuke {
+    border-color: #ff6b35;
+    color: #ffad69;
+  }
+
+  .mc-fx-banner.is-godzilla {
+    border-color: #4ce6ff;
+    color: #8bf0ff;
+  }
+
+  .mc-fx-banner.is-anime {
+    border-color: #66e0ff;
+    color: #b8f3ff;
+  }
+
+  .mc-fx-exodia {
+    width: 92%;
+    max-width: 440px;
+    padding: 0.6rem 0.75rem;
+    border: 3px solid #ffcf40;
+    background: rgba(14, 10, 20, 0.95);
+    box-shadow: 0 0 24px rgba(255, 207, 64, 0.45);
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .mc-exodia-titan-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    border: 2px solid #996d0c;
+    background: radial-gradient(circle at center, #2e1a06 0%, #120904 100%);
+    padding: 0.35rem 0.25rem 0.45rem;
+  }
+
+  .mc-exodia-titan-title {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: #ffdf6a;
+    text-shadow: 1px 1px 0 #000000;
+    margin-bottom: 0.25rem;
+  }
+
+  .mc-exodia-titan-art {
+    width: 100%;
+    display: grid;
+    place-items: center;
+  }
+
+  :global(.mc-exodia-titan-svg) {
+    width: 100%;
+    max-width: 260px;
+    height: auto;
+    display: block;
+    filter: drop-shadow(0 0 8px rgba(255, 215, 0, 0.45));
+    animation: mc-titan-rise 320ms ease-out;
+  }
+
+  @keyframes mc-titan-rise {
+    from {
+      opacity: 0;
+      transform: scale(0.85) translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1) translateY(0);
+    }
+  }
+
+  .mc-exodia-cards {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0.25rem;
+  }
+
+  :global(.mc-exodia-card) {
+    border: 2px solid #e6a817;
+    background: #2a1b0b;
+    box-shadow: inset 1px 1px 0 #ffd700, inset -1px -1px 0 #734807;
+    padding: 0.25rem 0.15rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
+    animation: mc-exodia-slam 200ms ease-out both;
+  }
+
+  :global(.mc-card-header) {
+    width: 100%;
+    background: #5c3b12;
+    padding: 1px 0;
+    text-align: center;
+  }
+
+  :global(.mc-card-kind) {
+    font-size: 0.52rem;
+    color: #ffd859;
+    letter-spacing: 0.05em;
+  }
+
+  :global(.mc-card-art) {
+    width: 28px;
+    height: 28px;
+    background: #140d06;
+    border: 1px solid #784c16;
+    display: grid;
+    place-items: center;
+  }
+
+  :global(.mc-card-art-svg) {
+    width: 22px;
+    height: 22px;
+  }
+
+  :global(.mc-card-name) {
+    font-size: 0.54rem;
+    color: #fff1a8;
+    text-align: center;
+    line-height: 1.1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    width: 100%;
+  }
+
+  @keyframes mc-exodia-slam {
+    from {
+      opacity: 0;
+      transform: scale(1.28);
+    }
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  .mc-c-log-box {
+    border: 2px solid #353542;
+    background: #17171f;
+    padding: 0.55rem 0.7rem;
+  }
+
+  .mc-c-log-title {
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    color: #a9b2c6;
+    margin-bottom: 0.4rem;
+  }
+
+  .mc-c-log-list {
+    max-height: 260px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.22rem;
+    font-size: 0.78rem;
+  }
+
+  :global(.mc-c-log-row) {
+    display: grid;
+    grid-template-columns: 28px 1fr 1fr;
+    gap: 0.35rem;
+  }
+
+  :global(.mc-c-log-num) {
+    color: #888a99;
+  }
+
+  :global(.mc-c-log-w) {
+    color: #f4f4f8;
+  }
+
+  :global(.mc-c-log-b) {
+    color: #b7bdd0;
+  }
+
+  :global(.mc-c-log-b.is-anarchy) {
+    color: #ff8e72;
+    font-weight: 700;
+  }
+
+  /* Summoned Chess Arbiter Companion + Speech Bubble */
+  .mc-arbiter-companion {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+    margin-top: 0.25rem;
+    animation: mc-pz-fade 160ms ease-out;
+  }
+
+  .mc-arbiter-companion[hidden] {
+    display: none;
+  }
+
+  .mc-arbiter-sprite-btn {
+    flex-shrink: 0;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    transform-origin: center bottom;
+  }
+
+  .mc-arbiter-img {
+    display: block;
+    width: 68px;
+    height: auto;
+    image-rendering: pixelated;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.72));
+    animation: mc-arbiter-bob 3s ease-in-out infinite;
+  }
+
+  .mc-arbiter-sprite-btn.is-boinging .mc-arbiter-img {
+    animation: mc-arbiter-boing 0.36s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+
+  .mc-arbiter-bubble {
+    position: relative;
+    flex: 1;
+    padding: 0.5rem 0.65rem;
+    background: rgba(16, 0, 16, 0.94);
+    border: 2px solid #28007f;
+    box-shadow:
+      inset 0 0 0 1px #5000ff,
+      0 4px 12px rgba(0, 0, 0, 0.65);
+  }
+
+  .mc-arbiter-bubble::before {
+    content: '';
+    position: absolute;
+    left: -8px;
+    bottom: 14px;
+    width: 0;
+    height: 0;
+    border-top: 6px solid transparent;
+    border-bottom: 6px solid transparent;
+    border-right: 8px solid #5000ff;
+  }
+
+  .mc-arbiter-tag {
+    display: block;
+    font-size: 0.65rem;
+    letter-spacing: 0.08em;
+    color: #ffcf40;
+    margin-bottom: 0.2rem;
+  }
+
+  .mc-arbiter-text {
+    margin: 0;
+    font-size: 0.78rem;
+    line-height: 1.4;
+    color: #f4f4f8;
+    text-shadow: 1px 1px 0 #000000;
+  }
+
+  @keyframes mc-arbiter-bob {
+    0%,
+    100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+
+  @keyframes mc-arbiter-boing {
+    0% {
+      transform: scale(1, 1) translateY(0);
+    }
+    28% {
+      transform: scale(1.12, 0.84) translateY(3px);
+    }
+    62% {
+      transform: scale(0.94, 1.08) translateY(-9px);
+    }
+    100% {
+      transform: scale(1, 1) translateY(0);
+    }
+  }
+
+  @media (max-width: 860px) {
+    .mc-queens-layout,
+    .mc-chess-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .mc-c-log-list {
+      max-height: 158px;
+    }
+  }
+
+  @media (max-width: 720px) {
+    .mc-queens-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .mc-fx-exodia {
+      padding: 0.4rem;
+      gap: 0.35rem;
+    }
+
+    :global(.mc-exodia-titan-svg) {
+      max-width: 170px;
+    }
+
+    :global(.mc-card-art) {
+      width: 22px;
+      height: 22px;
+    }
+
+    :global(.mc-card-art-svg) {
+      width: 18px;
+      height: 18px;
+    }
+
+    .mc-queens-board {
+      justify-self: center;
+    }
+
+    .mc-hats-stage {
+      grid-template-columns: 1fr;
+    }
+
+    .mc-brick-wall {
+      height: 18px;
+    }
+
+    .mc-wall-tag {
+      writing-mode: horizontal-tb;
+    }
+
+    .mc-doors-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .mc-monty-stats {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

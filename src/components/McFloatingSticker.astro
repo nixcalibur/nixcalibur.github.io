@@ -1,0 +1,192 @@
+---
+interface Props {
+  id: string;
+  src: string;
+  alt: string;
+  label: string;
+  width: number;
+  height: number;
+  side: 'left' | 'right';
+  framed?: boolean;
+}
+
+const { id, src, alt, label, width, height, side, framed = false } = Astro.props;
+---
+
+<div
+  class:list={['mc-floating-sticker', `is-${side}`, { 'is-framed': framed }]}
+  id={id}
+  role="region"
+  aria-label={`${label} (drag to move, double-click to reset)`}
+  title="Drag to move (double-click to reset)"
+>
+  <img src={src} alt={alt} width={width} height={height} decoding="async" draggable="false" />
+</div>
+
+<script>
+  import { playMcClick, playMcHover } from '../scripts/mcAudio';
+
+  document.addEventListener('astro:page-load', () => {
+    document.querySelectorAll<HTMLElement>('.mc-floating-sticker').forEach((sticker) => {
+      if (sticker.dataset.stickerBound === '1') return;
+      sticker.dataset.stickerBound = '1';
+
+      let offsetX = 0;
+    let offsetY = 0;
+    let startClientX = 0;
+    let startClientY = 0;
+    let baseOffsetX = 0;
+    let baseOffsetY = 0;
+    let minDeltaX = -Infinity;
+    let maxDeltaX = Infinity;
+    let minDeltaY = -Infinity;
+    let maxDeltaY = Infinity;
+    let activePointerId: number | null = null;
+
+    function applyOffset(): void {
+      sticker.style.setProperty('--sx', `${offsetX}px`);
+      sticker.style.setProperty('--sy', `${offsetY}px`);
+    }
+
+    sticker.addEventListener('pointerenter', playMcHover);
+
+    sticker.addEventListener('pointerdown', (event) => {
+      if (event.button !== 0 || activePointerId !== null) return;
+      activePointerId = event.pointerId;
+      sticker.setPointerCapture(event.pointerId);
+      sticker.classList.add('is-dragging');
+
+      const rect = sticker.getBoundingClientRect();
+      const pad = 8;
+      minDeltaX = pad - rect.left;
+      maxDeltaX = window.innerWidth - pad - rect.right;
+      minDeltaY = pad - rect.top;
+      maxDeltaY = window.innerHeight - pad - rect.bottom;
+
+      startClientX = event.clientX;
+      startClientY = event.clientY;
+      baseOffsetX = offsetX;
+      baseOffsetY = offsetY;
+      playMcClick();
+    });
+
+    sticker.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== activePointerId) return;
+      const dx = Math.min(maxDeltaX, Math.max(minDeltaX, event.clientX - startClientX));
+      const dy = Math.min(maxDeltaY, Math.max(minDeltaY, event.clientY - startClientY));
+      offsetX = baseOffsetX + dx;
+      offsetY = baseOffsetY + dy;
+      applyOffset();
+    });
+
+    function endDrag(event: PointerEvent): void {
+      if (event.pointerId !== activePointerId) return;
+      activePointerId = null;
+      sticker.classList.remove('is-dragging');
+      if (sticker.hasPointerCapture(event.pointerId)) {
+        sticker.releasePointerCapture(event.pointerId);
+      }
+    }
+
+    sticker.addEventListener('pointerup', endDrag);
+    sticker.addEventListener('pointercancel', endDrag);
+
+      sticker.addEventListener('dblclick', () => {
+        offsetX = 0;
+        offsetY = 0;
+        applyOffset();
+        playMcClick();
+      });
+    });
+  });
+</script>
+
+<style>
+  .mc-floating-sticker {
+    position: fixed;
+    top: 50%;
+    z-index: 10;
+    transform: translate3d(var(--sx, 0px), calc(-50% + var(--sy, 0px)), 0)
+      rotate(var(--sticker-rot, 0deg));
+    cursor: grab;
+    user-select: none;
+    touch-action: none;
+    transition: box-shadow 0.16s ease;
+  }
+
+  .mc-floating-sticker.is-left {
+    left: max(1.25rem, calc(50% - 470px));
+    width: 210px;
+    --sticker-rot: -1.5deg;
+  }
+
+  .mc-floating-sticker.is-right {
+    right: max(1.25rem, calc(50% - 455px));
+    width: 190px;
+    --sticker-rot: 1.5deg;
+  }
+
+  .mc-floating-sticker img {
+    display: block;
+    width: 100%;
+    height: auto;
+    pointer-events: none;
+    -webkit-user-drag: none;
+    filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.72));
+  }
+
+  .mc-floating-sticker.is-framed {
+    border: 1px solid #000000;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72);
+  }
+
+  .mc-floating-sticker.is-framed img {
+    filter: none;
+  }
+
+  .mc-floating-sticker:hover,
+  .mc-floating-sticker.is-dragging {
+    --sticker-rot: 0deg;
+  }
+
+  .mc-floating-sticker.is-dragging {
+    cursor: grabbing;
+    z-index: 20;
+  }
+
+  .mc-floating-sticker.is-dragging img {
+    filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.85));
+  }
+
+  .mc-floating-sticker.is-framed.is-dragging {
+    box-shadow: 0 22px 44px rgba(0, 0, 0, 0.85);
+  }
+
+  .mc-floating-sticker.is-framed.is-dragging img {
+    filter: none;
+  }
+
+  @media (max-width: 900px) {
+    .mc-floating-sticker {
+      position: relative;
+      left: auto;
+      right: auto;
+      top: auto;
+      margin: 1.15rem auto 0;
+      transform: translate3d(var(--sx, 0px), var(--sy, 0px), 0)
+        rotate(var(--sticker-rot, 0deg));
+    }
+
+    .mc-floating-sticker.is-left {
+      left: auto;
+      width: 156px;
+      --sticker-rot: -1deg;
+    }
+
+    .mc-floating-sticker.is-right {
+      right: auto;
+      width: 124px;
+      --sticker-rot: 1deg;
+    }
+  }
+</style>

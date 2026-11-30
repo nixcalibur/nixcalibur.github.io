@@ -1,0 +1,741 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import McSubpageNav from '../components/McSubpageNav.astro';
+import McResumeModal from '../components/McResumeModal.astro';
+import {
+  aboutProfile,
+  futureText,
+  quickFacts,
+  timelineMilestones,
+} from '../data/about';
+import { skillGroups } from '../data/skills';
+import { contactLinks, contactIconPaths } from '../data/contactLinks';
+
+const skillCatKeyMap: Record<string, string> = {
+  Languages: 'skills.cat.languages',
+  'Databases & Persistence': 'skills.cat.db',
+  'Web & Backend': 'skills.cat.web',
+  'Infra & Linux': 'skills.cat.infra',
+};
+
+const factKeyMap: Record<string, { label: string; value?: string }> = {
+  BASE: { label: 'about.fact.base.label', value: 'about.fact.base.value' },
+  'MAIN STACK': { label: 'about.fact.stack.label' },
+  FOCUS: { label: 'about.fact.focus.label', value: 'about.fact.focus.value' },
+  STATUS: { label: 'about.fact.status.label', value: 'about.fact.status.value' },
+};
+---
+
+<BaseLayout title="About & Timeline | sduphy" description={aboutProfile.lede}>
+  <div class="mc-about-bg mc-dirt-pattern" aria-hidden="true"></div>
+  <div class="mc-about-vignette" aria-hidden="true"></div>
+
+  <main class="mc-about-shell">
+    <McSubpageNav current="about" />
+
+    <!-- Panel 1: Classic #c6c6c6 Survival Inventory -->
+    <section class="mc-inv-panel" aria-labelledby="about-heading">
+      <div class="mc-panel-header">
+        <h1 class="mc-inv-title" id="about-heading" data-i18n="about.title">About</h1>
+        <nav class="mc-header-contacts" aria-label="Social and Contact Links">
+          {contactLinks.map((link) => (
+            <a
+              class="mc-contact-slot"
+              href={link.href}
+              target={link.external ? '_blank' : undefined}
+              rel={link.external ? 'noopener noreferrer' : undefined}
+              title={`${link.name} — ${link.shortHandle}`}
+              aria-label={`${link.name}: ${link.shortHandle}`}
+              style={`--tile-bg: ${link.tileBg}; --tile-hi: ${link.tileHighlight}; --tile-lo: ${link.tileShadow};`}
+            >
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d={contactIconPaths[link.icon]} />
+              </svg>
+            </a>
+          ))}
+        </nav>
+      </div>
+
+      <div class="mc-inv-upper">
+        <div class="mc-paperdoll">
+          <span class="mc-nametag">{aboutProfile.handle}</span>
+          <img
+            src={aboutProfile.avatarSrc}
+            alt={aboutProfile.avatarAlt}
+            width="1080"
+            height="1080"
+            decoding="async"
+          />
+        </div>
+
+        <div class="mc-dossier">
+          <div class="mc-dossier-head">
+            <div class="mc-dossier-identity">
+              <h2 class="mc-dossier-name">{aboutProfile.name}</h2>
+              <a class="mc-dossier-email" href={`mailto:${aboutProfile.email}`} title={`Send email to ${aboutProfile.email}`}>
+                <svg width="13" height="13" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="none" aria-hidden="true">
+                  <path d="M1 3h14v10H1V3zm2 2v.5l5 3.5 5-3.5V5H3zm10 6V7.5L8 11 3 7.5V11h10z" fill="currentColor" />
+                </svg>
+                <span>{aboutProfile.email}</span>
+              </a>
+            </div>
+            <button
+              type="button"
+              class="mc-btn mc-resume-btn"
+              data-open-modal="resume-modal"
+              aria-label="Open Resume (PDF)"
+            >
+              <svg width="14" height="14" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="none" aria-hidden="true">
+                <path fill-rule="evenodd" d="M2 1h8v2h2v2h2v10H2V1zm2 2v10h8V6H9V3H4z" fill="currentColor" />
+                <rect x="5" y="8" width="6" height="1" fill="currentColor" />
+                <rect x="5" y="10" width="4" height="1" fill="currentColor" />
+              </svg>
+              <span data-i18n="nav.resume">Resume</span>
+            </button>
+          </div>
+          <p class="mc-dossier-lede" data-i18n="about.lede">{aboutProfile.lede}</p>
+
+          <div class="mc-dossier-roles">
+            {aboutProfile.roles.map((role, idx) => (
+              <p class="mc-role-line">
+                <span class="mc-role-title" data-i18n={`about.role${idx + 1}.title`}>{role.title}</span>
+                <span class="mc-role-aside" data-i18n={`about.role${idx + 1}.aside`}>{role.aside}</span>
+              </p>
+            ))}
+          </div>
+
+          <blockquote class="mc-dossier-quote" data-i18n="about.quote">{aboutProfile.quote}</blockquote>
+        </div>
+      </div>
+
+      <dl class="mc-facts-row" aria-label="Quick Facts">
+        {quickFacts.map((fact) => (
+          <div class="mc-fact-slot">
+            <dt data-i18n={factKeyMap[fact.label]?.label}>{fact.label}</dt>
+            <dd class:list={[{ 'is-highlight': fact.highlight }]} data-i18n={factKeyMap[fact.label]?.value}>{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+
+    <!-- Panel 2: Classic #c6c6c6 Skills & Stack -->
+    <section class="mc-inv-panel" aria-labelledby="skills-heading">
+      <h2 class="mc-inv-title" id="skills-heading" data-i18n="about.skillsTitle">Skills &amp; Stack</h2>
+
+      <div class="mc-skills-inv-grid">
+        {skillGroups.map((group) => (
+          <div class="mc-skill-slot">
+            <h3 class="mc-skill-cat" data-i18n={skillCatKeyMap[group.category]}>{group.category}</h3>
+            <ul class="mc-skill-chips" aria-label={group.category}>
+              {group.items.map((item) => (
+                <li class="mc-skill-chip">{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- Panel 4: Classic #c6c6c6 Timeline Window -->
+    <section class="mc-inv-panel" aria-labelledby="timeline-heading">
+      <h2 class="mc-inv-title" id="timeline-heading" data-i18n="about.timelineTitle">Timeline</h2>
+
+      <div class="mc-adv-viewport">
+        <ol class="mc-adv-tree">
+          {timelineMilestones.map((node) => (
+            <li class="mc-adv-node">
+              <div class:list={['mc-adv-frame', `is-${node.tier}`]}>
+                {node.iconSrc ? (
+                  <div class="mc-adv-icon-well">
+                    <img src={node.iconSrc} alt={node.org} width="64" height="64" decoding="async" />
+                  </div>
+                ) : (
+                  <div class="mc-adv-icon-well is-dark" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="none">
+                      <path d="M2 4h2v2H2V4zm2 2h2v2H4V6zm2 2h2v2H6V8zm-2 2h2v2H4v-2zm-2 2h2v2H2v-2zm7 0h5v2H9v-2z" fill="#55ff55" />
+                    </svg>
+                  </div>
+                )}
+              </div>
+
+              <div class="mc-adv-card">
+                <span class="mc-adv-date" data-i18n={`about.ms.${node.id}.date`}>{node.date}</span>
+                <h3 data-i18n={`about.ms.${node.id}.title`}>{node.title}</h3>
+                <p class="mc-adv-org">
+                  {node.orgHref ? (
+                    <a class="mc-adv-link" href={node.orgHref} target="_blank" rel="noopener noreferrer" data-i18n={`about.ms.${node.id}.org`}>{node.org}</a>
+                  ) : (
+                    <span data-i18n={`about.ms.${node.id}.org`}>{node.org}</span>
+                  )}
+                </p>
+                <ul class="mc-adv-bullets">
+                  {node.bullets.map((bullet, bIdx) => (
+                    <li data-i18n-html={`about.ms.${node.id}.b${bIdx}`}>
+                      {Array.isArray(bullet)
+                        ? bullet.map((seg) =>
+                            typeof seg === 'string' ? (
+                              seg
+                            ) : (
+                              <a class="mc-adv-link" href={seg.href} target="_blank" rel="noopener noreferrer">{seg.label}</a>
+                            )
+                          )
+                        : bullet}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          ))}
+        </ol>
+
+        <p class="mc-adv-future" data-i18n="about.future">{futureText}</p>
+      </div>
+    </section>
+
+    <McResumeModal />
+  </main>
+</BaseLayout>
+
+<style>
+  .mc-about-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    filter: brightness(0.38);
+    pointer-events: none;
+  }
+
+  .mc-about-vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(circle at center, transparent 30%, rgba(0, 0, 0, 0.68) 100%);
+  }
+
+  .mc-about-shell {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 1.35rem;
+    width: min(940px, 100%);
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+  }
+
+  /* Classic #c6c6c6 Survival Inventory Frame */
+  .mc-inv-panel {
+    border: 3px solid #000000;
+    background: #c6c6c6;
+    box-shadow:
+      inset 3px 3px 0 #ffffff,
+      inset -3px -3px 0 #555555,
+      0 20px 48px rgba(0, 0, 0, 0.72);
+    padding: 1.15rem;
+  }
+
+  .mc-inv-title {
+    margin: 0 0 0.85rem;
+    color: #3f3f3f;
+    font-size: 1.12rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .mc-panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 0.85rem;
+    flex-wrap: wrap;
+  }
+
+  .mc-panel-header .mc-inv-title {
+    margin: 0;
+  }
+
+  .mc-header-contacts {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .mc-inv-upper {
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr);
+    gap: 1rem;
+    align-items: stretch;
+  }
+
+  .mc-paperdoll {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 240px;
+    overflow: hidden;
+    background: #000000;
+    box-shadow:
+      inset 3px 3px 0 #373737,
+      inset -3px -3px 0 #ffffff;
+    padding: 0.4rem;
+  }
+
+  .mc-paperdoll img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .mc-nametag {
+    position: absolute;
+    top: 0.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 2;
+    padding: 0.16rem 0.5rem;
+    background: rgba(0, 0, 0, 0.72);
+    color: #ffffff;
+    font-size: 0.76rem;
+    text-shadow: 1px 1px 0 #000000;
+    white-space: nowrap;
+  }
+
+  .mc-dossier {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 1.1rem;
+    background: #dcdcdc;
+    box-shadow:
+      inset 2px 2px 0 #7a7a7a,
+      inset -2px -2px 0 #ffffff;
+    color: #1f1f1f;
+  }
+
+  .mc-dossier-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+  }
+
+  .mc-resume-btn {
+    height: 36px;
+    padding: 0 0.75rem;
+    font-size: 0.84rem;
+    flex-shrink: 0;
+  }
+
+  .mc-dossier-identity {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .mc-dossier-name {
+    margin: 0;
+    color: #111111;
+    font-size: 1.55rem;
+    line-height: 1.15;
+    text-shadow: 1px 1px 0 #ffffff;
+  }
+
+  .mc-dossier-email {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    width: fit-content;
+    color: #3f3f4c;
+    font-size: 0.82rem;
+    line-height: 1;
+    text-decoration: none;
+    text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.7);
+    transition: color 0.1s ease;
+  }
+
+  .mc-dossier-email:hover,
+  .mc-dossier-email:focus-visible {
+    color: #1449b8;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .mc-dossier-email svg {
+    display: block;
+    flex-shrink: 0;
+    opacity: 0.85;
+    transform: translateY(1px);
+  }
+
+  .mc-dossier-lede {
+    margin: 0;
+    color: #242424;
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  .mc-dossier-roles {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    padding: 0.65rem 0.75rem;
+    background: #cecece;
+    box-shadow:
+      inset 2px 2px 0 #949494,
+      inset -2px -2px 0 #f2f2f2;
+  }
+
+  .mc-role-line {
+    margin: 0;
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+
+  .mc-role-title {
+    display: block;
+    color: #1a1a1a;
+  }
+
+  .mc-role-aside {
+    display: block;
+    color: #555555;
+    font-style: italic;
+    font-size: 0.74rem;
+  }
+
+  .mc-dossier-quote {
+    margin: 0;
+    padding: 0.6rem 0.8rem;
+    border-left: 4px solid #555555;
+    background: #cfcfcf;
+    color: #262626;
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+
+  /* Quick Facts Row */
+  .mc-facts-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.55rem;
+    margin: 0.9rem 0 0;
+  }
+
+  .mc-fact-slot {
+    padding: 0.48rem 0.6rem;
+    background: #8b8b8b;
+    box-shadow:
+      inset 2px 2px 0 #373737,
+      inset -2px -2px 0 #ffffff;
+  }
+
+  .mc-fact-slot dt {
+    color: #dcdcdc;
+    font-size: 0.62rem;
+    letter-spacing: 0.06em;
+    text-shadow: 1px 1px 0 #262626;
+    margin-bottom: 0.16rem;
+  }
+
+  .mc-fact-slot dd {
+    margin: 0;
+    color: #ffffff;
+    font-size: 0.78rem;
+    text-shadow: 1px 1px 0 #262626;
+  }
+
+  .mc-fact-slot dd.is-highlight {
+    color: #ffb350;
+  }
+
+  /* Skills & Stack Panel */
+  .mc-skills-inv-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .mc-skill-slot {
+    padding: 0.7rem 0.8rem;
+    background: #8b8b8b;
+    box-shadow:
+      inset 2px 2px 0 #373737,
+      inset -2px -2px 0 #ffffff;
+  }
+
+  .mc-skill-cat {
+    margin: 0 0 0.5rem;
+    color: var(--mc-splash);
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-shadow: 1px 1px 0 #262626;
+  }
+
+  .mc-skill-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mc-skill-chip {
+    padding: 0.22rem 0.48rem;
+    border: 1px solid #262626;
+    background: #4d4d4d;
+    box-shadow:
+      inset 1px 1px 0 #6e6e6e,
+      inset -1px -1px 0 #333333;
+    color: #ffffff;
+    font-size: 0.74rem;
+    line-height: 1.25;
+    text-shadow: 1px 1px 0 #1c1c1c;
+  }
+
+  /* Top-Right Header Contact Slots */
+  .mc-contact-slot {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border: 2px solid #000000;
+    background: var(--tile-bg, #3a5233);
+    box-shadow:
+      inset 1px 1px 0 var(--tile-hi, #5b824f),
+      inset -1px -1px 0 var(--tile-lo, #23331f);
+    text-decoration: none;
+    color: #ffffff;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.12s ease, filter 0.12s ease;
+  }
+
+  .mc-contact-slot:hover,
+  .mc-contact-slot:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: -2px;
+    filter: brightness(1.18);
+    transform: translateY(-1px);
+  }
+
+  .mc-contact-slot:active {
+    transform: translateY(1px);
+    box-shadow:
+      inset 1px 2px 0 var(--tile-lo, #23331f),
+      inset -1px -1px 0 var(--tile-hi, #5b824f);
+    filter: brightness(0.95);
+  }
+
+  .mc-contact-slot svg {
+    display: block;
+    filter: drop-shadow(1px 1px 0 rgba(0, 0, 0, 0.65));
+  }
+
+  /* Advancements Timeline Viewport */
+  .mc-adv-viewport {
+    border: 2px solid #373737;
+    box-shadow:
+      inset 3px 3px 0 #373737,
+      inset -3px -3px 0 #ffffff;
+    padding: 1.35rem;
+    background-color: #1c1c21;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%231d1d22'/%3E%3Crect x='0' y='0' width='8' height='8' fill='%23232329'/%3E%3Crect x='8' y='8' width='8' height='8' fill='%23232329'/%3E%3Crect x='0' y='7' width='16' height='1' fill='%23151519'/%3E%3Crect x='0' y='15' width='16' height='1' fill='%23151519'/%3E%3Crect x='7' y='0' width='1' height='8' fill='%23151519'/%3E%3Crect x='15' y='8' width='1' height='8' fill='%23151519'/%3E%3C/svg%3E");
+    background-size: 64px 64px;
+  }
+
+  .mc-adv-tree {
+    position: relative;
+    display: grid;
+    gap: 1.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .mc-adv-tree::before {
+    content: '';
+    position: absolute;
+    left: 31px;
+    top: 32px;
+    bottom: 32px;
+    width: 2px;
+    background: #6c6c78;
+    z-index: 0;
+  }
+
+  .mc-adv-node {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    grid-template-columns: 64px minmax(0, 1fr);
+    gap: 1rem;
+    align-items: start;
+  }
+
+  .mc-adv-frame {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    border: 2px solid #000000;
+    background: #555555;
+    padding: 5px;
+  }
+
+  .mc-adv-frame.is-challenge {
+    background: #d89b1e;
+    box-shadow:
+      inset 2px 2px 0 #ffe066,
+      inset -2px -2px 0 #8f5c00;
+  }
+
+  .mc-adv-frame.is-active {
+    background: #2f8f46;
+    box-shadow:
+      inset 2px 2px 0 #6be084,
+      inset -2px -2px 0 #1b5428;
+  }
+
+  .mc-adv-frame.is-goal {
+    background: #5aa8b8;
+    box-shadow:
+      inset 2px 2px 0 #9ceeff,
+      inset -2px -2px 0 #2b5c69;
+  }
+
+  .mc-adv-icon-well {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: 100%;
+    background: #ffffff;
+    border: 2px solid #1e1e1e;
+    padding: 4px;
+  }
+
+  .mc-adv-icon-well.is-dark {
+    background: #141b16;
+    border-color: #0b100c;
+  }
+
+  .mc-adv-icon-well img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  .mc-adv-card {
+    border: 2px solid #000000;
+    background: rgba(16, 16, 22, 0.9);
+    box-shadow:
+      inset 2px 2px 0 #3f3f4c,
+      inset -2px -2px 0 #111116;
+    padding: 0.9rem 1rem;
+  }
+
+  .mc-adv-date {
+    display: block;
+    margin-bottom: 0.3rem;
+    color: var(--mc-accent);
+    font-size: 0.74rem;
+    letter-spacing: 0.04em;
+  }
+
+  .mc-adv-card h3 {
+    margin: 0;
+    color: var(--mc-text);
+    font-size: 1.05rem;
+    text-shadow: 1px 1px 0 #000000;
+  }
+
+  .mc-adv-org {
+    margin: 0.18rem 0 0.55rem;
+    color: var(--mc-text-muted);
+    font-size: 0.82rem;
+  }
+
+  .mc-adv-bullets {
+    margin: 0;
+    padding-left: 1.15rem;
+    color: #dcdce2;
+    font-size: 0.8rem;
+    line-height: 1.55;
+  }
+
+  .mc-adv-link {
+    color: var(--mc-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .mc-adv-link:hover,
+  .mc-adv-link:focus-visible {
+    color: var(--mc-text-hover);
+  }
+
+  .mc-adv-future {
+    margin: 1.15rem 0 0;
+    text-align: center;
+    color: #9a9aa6;
+    font-size: 0.82rem;
+    font-style: italic;
+  }
+
+  @media (max-width: 720px) {
+    .mc-inv-upper {
+      grid-template-columns: 1fr;
+    }
+
+    .mc-paperdoll {
+      min-height: 220px;
+      max-height: 260px;
+    }
+
+    .mc-facts-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .mc-skills-inv-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .mc-about-shell {
+      padding: 1rem 0.65rem 2.25rem;
+      gap: 1rem;
+    }
+
+    .mc-inv-panel {
+      padding: 0.8rem;
+    }
+
+    .mc-adv-viewport {
+      padding: 0.85rem;
+    }
+
+    .mc-adv-tree::before {
+      left: 25px;
+    }
+
+    .mc-adv-node {
+      grid-template-columns: 52px minmax(0, 1fr);
+      gap: 0.7rem;
+    }
+
+    .mc-adv-frame {
+      width: 52px;
+      height: 52px;
+      padding: 4px;
+    }
+  }
+</style>

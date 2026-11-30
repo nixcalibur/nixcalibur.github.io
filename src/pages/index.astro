@@ -1,0 +1,372 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import McTitleLogo from '../components/McTitleLogo.astro';
+import McContactModal from '../components/McContactModal.astro';
+import McResumeModal from '../components/McResumeModal.astro';
+import McCompanionWidget from '../components/McCompanionWidget.astro';
+import McFloatingSticker from '../components/McFloatingSticker.astro';
+---
+
+<BaseLayout title="sduphy">
+  <main class="mc-menu-screen" id="mc-menu-screen">
+    <!-- Live Animated Wallpaper (mari.mp4) -->
+    <div class="mc-bg-layer mc-bg-hero" aria-hidden="true">
+      <video
+        id="mc-bg-video"
+        class="mc-bg-video"
+        autoplay
+        loop
+        muted
+        playsinline
+        preload="auto"
+        poster="/images/panorama.jpeg"
+      >
+        <source src="/images/mari.mp4" type="video/mp4" />
+      </video>
+    </div>
+
+    <!-- Vignette Overlay -->
+    <div class="mc-vignette" aria-hidden="true"></div>
+
+    <!-- Center Main Menu Stack -->
+    <section class="mc-menu-center" aria-label="Main Menu">
+      <McTitleLogo />
+
+      <nav class="mc-menu-nav" aria-label="Primary Navigation">
+        <a class="mc-btn mc-btn--full" href="/projects" data-i18n="nav.projectsBlog">Projects &amp; Blog</a>
+        <a class="mc-btn mc-btn--full" href="/about" data-i18n="nav.aboutTimeline">About &amp; Timeline</a>
+        <button type="button" class="mc-btn mc-btn--full" data-open-modal="resume-modal" data-i18n="nav.resume">Resume</button>
+
+        <div class="mc-split-row">
+          <button
+            type="button"
+            class="mc-btn mc-btn--square"
+            id="mc-lang-toggle"
+            data-lang-toggle
+            title="Language: English (Click to switch)"
+            aria-label="Switch language (English / Korean / Japanese)"
+          >
+            <img
+              src="/images/lang.png"
+              alt=""
+              width="26"
+              height="26"
+              class="mc-lang-icon"
+              aria-hidden="true"
+              decoding="async"
+            />
+          </button>
+
+          <a class="mc-btn mc-btn--half" href="/puzzles" data-i18n="nav.puzzles">
+            Puzzles
+          </a>
+
+          <button type="button" class="mc-btn mc-btn--half" data-open-modal="contact-modal" data-i18n="nav.contact">
+            Contact &amp; Links...
+          </button>
+
+          <button
+            type="button"
+            class="mc-btn mc-btn--square"
+            id="mc-sfx-toggle"
+            title="SFX: Off (Click to enable)"
+            aria-label="Toggle UI sound effects"
+            aria-pressed="false"
+          >
+            <svg id="mc-sfx-icon" width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M2 6H5L9 3V13L5 10H2V6Z" fill="currentColor" />
+              <path id="mc-sfx-glyph" d="M11 6L14 10M14 6L11 10" stroke="currentColor" stroke-width="1.5" />
+            </svg>
+          </button>
+        </div>
+      </nav>
+      <McFloatingSticker
+        id="mc-wmp-sticker"
+        src="/images/Bocchi-Media-Player.gif"
+        alt="Windows Media Player pixel art sticker"
+        label="Retro Windows Media Player sticker"
+        width={510}
+        height={539}
+        side="left"
+        framed={true}
+      />
+    </section>
+
+    <!-- Bottom Corner Metadata -->
+    <footer class="mc-menu-footer">
+      <span class="mc-version" data-i18n="footer.version"> v3.0 - Last Updated in December</span>
+    </footer>
+
+    <McContactModal />
+    <McResumeModal />
+    <McCompanionWidget />
+  </main>
+
+  <script>
+    import { isSfxEnabled, playMcClick, playMcHover, toggleSfxEnabled } from '../scripts/mcAudio';
+    import { getLang, initLangSwitcher, t } from '../scripts/mcLang';
+
+    const ICON_MUTED_PATH = 'M11 6L14 10M14 6L11 10';
+    const ICON_ON_PATH = 'M11.5 5.5C12.5 6.5 12.5 9.5 11.5 10.5M13.5 3.5C15.2 5.5 15.2 10.5 13.5 12.5';
+
+    document.addEventListener('astro:page-load', () => {
+      const screen = document.getElementById('mc-menu-screen');
+      if (!screen) return;
+
+      initLangSwitcher();
+
+      const bgVideo = document.getElementById('mc-bg-video') as HTMLVideoElement | null;
+      const sfxToggle = document.getElementById('mc-sfx-toggle');
+      const sfxGlyph = document.getElementById('mc-sfx-glyph');
+      const splashBtn = document.getElementById('mc-splash-btn');
+
+      if (bgVideo) {
+        bgVideo.muted = true;
+        if (bgVideo.readyState >= 3) {
+          bgVideo.classList.add('is-ready');
+        } else {
+          bgVideo.addEventListener('canplay', () => bgVideo.classList.add('is-ready'), { once: true });
+        }
+        bgVideo.play().catch(() => {});
+      }
+
+      // 1. Minecraft-Style UI Sound Effects (Click + Hover, Muted by default)
+      function renderSfxToggleState(enabled: boolean): void {
+        if (!sfxToggle) return;
+        sfxToggle.setAttribute('aria-pressed', String(enabled));
+        sfxToggle.title = t(enabled ? 'sfx.onTitle' : 'sfx.offTitle', getLang());
+        if (sfxGlyph) {
+          sfxGlyph.setAttribute('d', enabled ? ICON_ON_PATH : ICON_MUTED_PATH);
+        }
+      }
+
+      renderSfxToggleState(isSfxEnabled());
+
+      const onLangChange = () => renderSfxToggleState(isSfxEnabled());
+      window.addEventListener('mc:langchange', onLangChange);
+
+      sfxToggle?.addEventListener('click', () => {
+        renderSfxToggleState(toggleSfxEnabled());
+      });
+
+      document.querySelectorAll('.mc-menu-screen .mc-btn, .mc-server-row').forEach((el) => {
+        el.addEventListener('pointerenter', playMcHover);
+        if (el.id !== 'mc-sfx-toggle') {
+          el.addEventListener('click', playMcClick);
+        }
+      });
+
+      // 2. Splash Text Randomizer & Click-to-Cycle
+      if (splashBtn) {
+        const splashes = JSON.parse(splashBtn.dataset.splashes || '[]');
+        let splashIndex = Math.floor(Math.random() * splashes.length);
+        if (splashes.length > 0) {
+          splashBtn.textContent = splashes[splashIndex];
+          splashBtn.addEventListener('click', () => {
+            splashIndex = (splashIndex + 1) % splashes.length;
+            splashBtn.textContent = splashes[splashIndex];
+            playMcClick();
+          });
+        }
+      }
+
+      // 3. Modals (Skills & Contact)
+      document.querySelectorAll('[data-open-modal]').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+          const id = trigger.getAttribute('data-open-modal');
+          if (id) {
+            const modal = document.getElementById(id);
+            if (modal) modal.hidden = false;
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-close-modal]').forEach((closer) => {
+        closer.addEventListener('click', () => {
+          const id = closer.getAttribute('data-close-modal');
+          if (id) {
+            const modal = document.getElementById(id);
+            if (modal) modal.hidden = true;
+          }
+        });
+      });
+
+      document.querySelectorAll<HTMLElement>('.mc-modal-backdrop').forEach((backdrop) => {
+        backdrop.addEventListener('click', (event) => {
+          if (event.target === backdrop) {
+            backdrop.hidden = true;
+          }
+        });
+      });
+
+      const onKeydown = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') {
+          document.querySelectorAll<HTMLElement>('.mc-modal-backdrop').forEach((modal) => {
+            modal.hidden = true;
+          });
+        }
+      };
+      window.addEventListener('keydown', onKeydown);
+
+      document.addEventListener(
+        'astro:before-swap',
+        () => {
+          window.removeEventListener('mc:langchange', onLangChange);
+          window.removeEventListener('keydown', onKeydown);
+        },
+        { once: true }
+      );
+    });
+  </script>
+</BaseLayout>
+
+<style>
+  .mc-menu-screen {
+    position: relative;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    place-items: center;
+    min-height: 100vh;
+    width: 100%;
+    overflow-x: hidden;
+    padding: 2rem 1rem 2.75rem;
+  }
+
+  /* Background Layer: Live Animated Wallpaper (mari.mp4) */
+  .mc-bg-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .mc-bg-hero {
+    overflow: hidden;
+    background: #07111b;
+  }
+
+  .mc-bg-video {
+    position: absolute;
+    top: -5%;
+    left: -10%;
+    width: 120%;
+    height: 110%;
+    object-fit: cover;
+    object-position: center;
+    transform: translateX(5vw);
+    pointer-events: none;
+    filter: brightness(0.88);
+    opacity: 0;
+    transition: opacity 0.55s ease-out;
+  }
+
+  .mc-bg-video.is-ready {
+    opacity: 1;
+  }
+
+  .mc-vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(circle at center, transparent 35%, rgba(0, 0, 0, 0.58) 100%);
+  }
+
+  /* Center Menu Stack */
+  .mc-menu-center {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: min(440px, 100%);
+  }
+
+  .mc-menu-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    width: 100%;
+  }
+
+  .mc-btn--full {
+    width: 100%;
+  }
+
+  .mc-split-row {
+    display: grid;
+    grid-template-columns: 44px 1fr 1fr 44px;
+    gap: 0.5rem;
+    width: 100%;
+    margin-top: 0.35rem;
+  }
+
+  .mc-btn--half {
+    width: 100%;
+    font-size: 0.88rem;
+    padding: 0 0.5rem;
+  }
+
+  /* Bottom Corner Metadata */
+  .mc-menu-footer {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 5;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 1rem;
+    padding: 0.6rem 0.9rem;
+    pointer-events: none;
+    color: #ffffff;
+    font-size: 0.82rem;
+    text-shadow: 2px 2px 0 #3f3f3f;
+  }
+
+  @media (max-width: 768px) {
+    .mc-bg-video {
+      object-position: 70% center;
+      transform: translateX(-4vw);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .mc-split-row {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    .mc-btn--half {
+      grid-row: 1;
+      font-size: 0.82rem;
+      padding: 0 0.35rem;
+    }
+
+    [data-open-modal='skills-modal'] {
+      grid-column: 1;
+    }
+
+    [data-open-modal='contact-modal'] {
+      grid-column: 2;
+    }
+
+    #mc-lang-toggle {
+      grid-column: 1;
+      grid-row: 2;
+      justify-self: end;
+    }
+
+    #mc-sfx-toggle {
+      grid-column: 2;
+      grid-row: 2;
+      justify-self: start;
+    }
+
+    .mc-menu-footer {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.2rem;
+      font-size: 0.72rem;
+    }
+  }
+</style>

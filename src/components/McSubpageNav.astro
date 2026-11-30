@@ -1,0 +1,178 @@
+---
+interface Props {
+  current: 'projects' | 'blog' | 'about' | 'puzzles';
+}
+
+const { current } = Astro.props;
+
+const navLinks = [
+  { id: 'projects', label: 'Projects & Blog', i18nKey: 'subnav.projectsBlog', href: '/projects', match: ['projects', 'blog'] },
+  { id: 'about', label: 'About', i18nKey: 'subnav.about', href: '/about', match: ['about'] },
+  { id: 'puzzles', label: 'Puzzles', i18nKey: 'subnav.puzzles', href: '/puzzles', match: ['puzzles'] },
+] as const;
+---
+
+<header class="mc-subnav">
+  <a class="mc-btn mc-subnav-back" href="/">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+      <path d="M10 3L5 8L10 13" stroke="currentColor" stroke-width="2" />
+    </svg>
+    <span data-i18n="subnav.back">Back to Menu</span>
+  </a>
+
+  <nav class="mc-subnav-routes" aria-label="Section Navigation">
+    {navLinks.map((item) => {
+      const isActive = (item.match as readonly string[]).includes(current);
+      return (
+        <a
+          href={item.href}
+          class:list={['mc-btn', 'mc-subnav-link', { 'is-active': isActive }]}
+          aria-current={isActive ? 'page' : undefined}
+          data-i18n={item.i18nKey}
+        >
+          {item.label}
+        </a>
+      );
+    })}
+
+    <button
+      type="button"
+      class="mc-btn mc-btn--square"
+      id="mc-sub-lang-toggle"
+      data-lang-toggle
+      title="Language: English (Click to switch)"
+      aria-label="Switch language (English / Korean / Japanese)"
+    >
+      <img
+        src="/images/lang.png"
+        alt=""
+        width="26"
+        height="26"
+        class="mc-lang-icon"
+        aria-hidden="true"
+        decoding="async"
+      />
+    </button>
+
+    <button
+      type="button"
+      class="mc-btn mc-btn--square"
+      id="mc-sub-sfx-toggle"
+      title="SFX: Off (Click to enable)"
+      aria-label="Toggle UI sound effects"
+      aria-pressed="false"
+    >
+      <svg width="20" height="20" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path d="M2 6H5L9 3V13L5 10H2V6Z" fill="currentColor" />
+        <path id="mc-sub-sfx-glyph" d="M11 6L14 10M14 6L11 10" stroke="currentColor" stroke-width="1.5" />
+      </svg>
+    </button>
+  </nav>
+</header>
+
+<script>
+  import { isSfxEnabled, playMcClick, playMcHover, toggleSfxEnabled } from '../scripts/mcAudio';
+  import { getLang, initLangSwitcher, t } from '../scripts/mcLang';
+
+  const ICON_MUTED_PATH = 'M11 6L14 10M14 6L11 10';
+  const ICON_ON_PATH = 'M11.5 5.5C12.5 6.5 12.5 9.5 11.5 10.5M13.5 3.5C15.2 5.5 15.2 10.5 13.5 12.5';
+
+  document.addEventListener('astro:page-load', () => {
+    const sfxBtn = document.getElementById('mc-sub-sfx-toggle');
+    if (!sfxBtn) return;
+
+    initLangSwitcher();
+
+    const sfxGlyph = document.getElementById('mc-sub-sfx-glyph');
+
+    function renderSfxState(enabled: boolean): void {
+      if (!sfxBtn) return;
+      sfxBtn.setAttribute('aria-pressed', String(enabled));
+      sfxBtn.title = t(enabled ? 'sfx.onTitle' : 'sfx.offTitle', getLang());
+      if (sfxGlyph) {
+        sfxGlyph.setAttribute('d', enabled ? ICON_ON_PATH : ICON_MUTED_PATH);
+      }
+    }
+
+    renderSfxState(isSfxEnabled());
+
+    const onLangChange = () => renderSfxState(isSfxEnabled());
+    window.addEventListener('mc:langchange', onLangChange);
+
+    sfxBtn.addEventListener('click', () => {
+      renderSfxState(toggleSfxEnabled());
+    });
+
+    document.querySelectorAll('.mc-btn:not([data-book-sfx]), .mc-contact-slot').forEach((el) => {
+      el.addEventListener('pointerenter', playMcHover);
+      if (el.id !== 'mc-sub-sfx-toggle') {
+        el.addEventListener('click', playMcClick);
+      }
+    });
+
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        window.removeEventListener('mc:langchange', onLangChange);
+      },
+      { once: true }
+    );
+  });
+</script>
+
+<style>
+  .mc-subnav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .mc-subnav-back {
+    padding: 0 0.85rem;
+    font-size: 0.9rem;
+  }
+
+  .mc-subnav-routes {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .mc-subnav-link {
+    padding: 0 0.85rem;
+    font-size: 0.88rem;
+  }
+
+  .mc-subnav-link.is-active {
+    background-color: var(--mc-btn-hover-bg);
+    box-shadow:
+      inset 2px 2px 0 var(--mc-btn-hover-highlight),
+      inset -2px -4px 0 var(--mc-btn-hover-shadow);
+    color: var(--mc-text-hover);
+    text-shadow: 2px 2px 0 var(--mc-text-hover-shadow);
+  }
+
+  @media (max-width: 640px) {
+    .mc-subnav {
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .mc-subnav-back {
+      width: 100%;
+    }
+
+    .mc-subnav-routes {
+      width: 100%;
+      justify-content: space-between;
+    }
+
+    .mc-subnav-link {
+      flex: 1;
+      padding: 0 0.4rem;
+      font-size: 0.8rem;
+    }
+  }
+</style>

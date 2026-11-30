@@ -1,0 +1,547 @@
+---
+import { companionConfig } from '../data/companion';
+
+const currentPath = Astro.url.pathname;
+const serializedDialogues = JSON.stringify(companionConfig.dialogues);
+const initialLine =
+  companionConfig.dialogues.routes[currentPath]?.[0] ??
+  companionConfig.dialogues.default[0];
+---
+
+<aside class="mc-companion-layer" id="mc-companion-layer" aria-label="Roaming Companion">
+  <div class="mc-companion-actor" id="mc-companion-actor">
+    <!-- Temporary Speech Bubble (instant in, fade out on click) -->
+    <div
+      class="mc-companion-bubble"
+      id="mc-companion-bubble"
+      role="status"
+      aria-live="polite"
+      aria-hidden="true"
+    >
+      <p class="mc-companion-text" id="mc-companion-text">{initialLine}</p>
+    </div>
+
+    <!-- Bare Interactive Sprite -->
+    <button
+      type="button"
+      class="mc-companion-btn"
+      id="mc-companion-btn"
+      data-dialogues={serializedDialogues}
+      aria-label="Interact with companion sprite"
+    >
+      <span class="mc-companion-burst" aria-hidden="true">
+        <span class="mc-px mc-px-1"></span>
+        <span class="mc-px mc-px-2"></span>
+        <span class="mc-px mc-px-3"></span>
+        <span class="mc-px mc-px-4"></span>
+      </span>
+      <span class="mc-companion-flip" id="mc-companion-flip">
+        <span
+          class="mc-companion-sprite"
+          id="mc-companion-sprite"
+          data-frame="0"
+          role="img"
+          aria-label={companionConfig.spriteAlt}
+          style={`--sprite-sheet: url('${companionConfig.spriteSrc}');`}
+        ></span>
+      </span>
+    </button>
+  </div>
+</aside>
+
+<script>
+  import { playMcClick, playMcHover } from '../scripts/mcAudio';
+  import { companionDialogues } from '../data/i18n';
+  import { getLang } from '../scripts/mcLang';
+
+  document.addEventListener('astro:page-load', () => {
+    const actor = document.getElementById('mc-companion-actor');
+    if (!actor) return;
+
+    const flip = document.getElementById('mc-companion-flip');
+    const spriteEl = document.getElementById('mc-companion-sprite');
+    const btn = document.getElementById('mc-companion-btn');
+    const bubble = document.getElementById('mc-companion-bubble');
+    const textEl = document.getElementById('mc-companion-text');
+
+    let dialogueIdx = -1;
+    let rafId = 0;
+
+    function buildDialoguePool(): string[] {
+      const lang = getLang();
+      const localized = companionDialogues[lang] ?? companionDialogues.en;
+      const routeLines = localized.routes[window.location.pathname] ?? [];
+      return [...routeLines, ...localized.default];
+    }
+
+    let dialoguePool: string[] = buildDialoguePool();
+
+    const onLangChange = () => {
+      dialoguePool = buildDialoguePool();
+      if (textEl && dialoguePool.length > 0 && bubble?.classList.contains('is-visible')) {
+        const idx = dialogueIdx >= 0 ? dialogueIdx % dialoguePool.length : 0;
+        textEl.textContent = dialoguePool[idx];
+      }
+    };
+    window.addEventListener('mc:langchange', onLangChange);
+  let hideBubbleTimer: number | undefined;
+  let reactPauseUntil = 0;
+  let isHovered = false;
+
+  const MARGIN = 16;
+  const WALK_SPEED = 46; // px per second
+  const WALK_FRAMES = [1, 0, 2, 0] as const;
+  const WALK_FRAME_MS = 180;
+
+  let walkFrameIdx = 0;
+  let lastWalkStep = 0;
+
+  function setSpriteFrame(frame: number): void {
+    if (spriteEl && spriteEl.dataset.frame !== String(frame)) {
+      spriteEl.dataset.frame = String(frame);
+    }
+  }
+
+  function getActorWidth(): number {
+    return actor?.offsetWidth || 96;
+  }
+
+  function getMinX(): number {
+    return MARGIN;
+  }
+
+  function getMaxX(): number {
+    return Math.max(MARGIN, window.innerWidth - getActorWidth() - MARGIN);
+  }
+
+  // Start near the bottom-right side of the viewport
+  let posX = Math.max(getMinX(), getMaxX() - 180);
+  let targetX = posX;
+  let facing: 1 | -1 = -1;
+  let state: 'idle' | 'walking' = 'idle';
+  let nextActionAt = performance.now() + 900;
+  let lastFrame = performance.now();
+
+  function renderTransform(): void {
+    if (actor) {
+      actor.style.transform = `translate3d(${posX.toFixed(1)}px, 0, 0)`;
+    }
+    if (flip) {
+      flip.style.transform = `scaleX(${facing})`;
+    }
+  }
+
+  function updateBubbleAlignment(): void {
+    if (!bubble) return;
+    bubble.classList.remove('align-left', 'align-right');
+    const center = posX + getActorWidth() / 2;
+    if (center < 130) {
+      bubble.classList.add('align-left');
+    } else if (center > window.innerWidth - 130) {
+      bubble.classList.add('align-right');
+    }
+  }
+
+  function showBubbleTemporarily(line: string): void {
+    if (!bubble || !textEl) return;
+    textEl.textContent = line;
+    updateBubbleAlignment();
+    bubble.classList.add('is-visible');
+    bubble.setAttribute('aria-hidden', 'false');
+
+    if (hideBubbleTimer !== undefined) {
+      window.clearTimeout(hideBubbleTimer);
+    }
+    hideBubbleTimer = window.setTimeout(() => {
+      bubble.classList.remove('is-visible');
+      bubble.setAttribute('aria-hidden', 'true');
+    }, 3200);
+  }
+
+  function triggerClickEffects(): void {
+    if (!btn) return;
+    btn.classList.remove('is-boinging', 'is-bursting');
+    // Force reflow so rapid clicks re-trigger both animations immediately
+    void btn.offsetWidth;
+    btn.classList.add('is-boinging', 'is-bursting');
+  }
+
+  function pickNextTarget(now: number): void {
+    const minX = getMinX();
+    const maxX = getMaxX();
+    if (maxX - minX < 40) {
+      state = 'idle';
+      nextActionAt = now + 3000;
+      return;
+    }
+
+    // Pick a destination at least 50px away when possible
+    let candidate = minX + Math.random() * (maxX - minX);
+    if (Math.abs(candidate - posX) < 50) {
+      candidate = posX > (minX + maxX) / 2 ? minX + 20 : maxX - 20;
+    }
+    targetX = Math.min(maxX, Math.max(minX, candidate));
+    facing = targetX >= posX ? 1 : -1;
+    state = 'walking';
+    walkFrameIdx = 0;
+    lastWalkStep = now;
+    setSpriteFrame(WALK_FRAMES[walkFrameIdx]);
+    actor?.classList.add('is-walking');
+  }
+
+  function tick(now: number): void {
+    const dt = Math.min(0.05, (now - lastFrame) / 1000);
+    lastFrame = now;
+
+    if (!isHovered && now >= reactPauseUntil) {
+      if (state === 'idle') {
+        setSpriteFrame(0);
+        if (now >= nextActionAt) {
+          pickNextTarget(now);
+        }
+      } else {
+        const diff = targetX - posX;
+        const step = WALK_SPEED * dt;
+        if (Math.abs(diff) <= step) {
+          posX = targetX;
+          state = 'idle';
+          walkFrameIdx = 0;
+          setSpriteFrame(0);
+          actor?.classList.remove('is-walking');
+          nextActionAt = now + 2200 + Math.random() * 2800;
+        } else {
+          posX += Math.sign(diff) * step;
+          facing = diff >= 0 ? 1 : -1;
+          if (now - lastWalkStep >= WALK_FRAME_MS) {
+            lastWalkStep = now;
+            walkFrameIdx = (walkFrameIdx + 1) % WALK_FRAMES.length;
+            setSpriteFrame(WALK_FRAMES[walkFrameIdx]);
+          }
+        }
+        renderTransform();
+      }
+    } else {
+      walkFrameIdx = 0;
+      setSpriteFrame(0);
+      if (actor?.classList.contains('is-walking')) {
+        actor.classList.remove('is-walking');
+      }
+    }
+
+    if (
+      state === 'walking' &&
+      !isHovered &&
+      now >= reactPauseUntil &&
+      actor &&
+      !actor.classList.contains('is-walking')
+    ) {
+      actor.classList.add('is-walking');
+    }
+
+      rafId = requestAnimationFrame(tick);
+    }
+
+    btn?.addEventListener('pointerenter', () => {
+      isHovered = true;
+      playMcHover();
+    });
+
+    btn?.addEventListener('pointerleave', () => {
+      isHovered = false;
+    });
+
+    btn?.addEventListener('click', () => {
+      reactPauseUntil = performance.now() + 900;
+      triggerClickEffects();
+      playMcClick();
+
+      if (dialoguePool.length > 0) {
+        dialogueIdx = (dialogueIdx + 1) % dialoguePool.length;
+        showBubbleTemporarily(dialoguePool[dialogueIdx]);
+      }
+    });
+
+    const onResize = () => {
+      const minX = getMinX();
+      const maxX = getMaxX();
+      posX = Math.min(maxX, Math.max(minX, posX));
+      targetX = Math.min(maxX, Math.max(minX, targetX));
+      renderTransform();
+      updateBubbleAlignment();
+    };
+    window.addEventListener('resize', onResize);
+
+    renderTransform();
+    rafId = requestAnimationFrame(tick);
+
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        cancelAnimationFrame(rafId);
+        window.removeEventListener('mc:langchange', onLangChange);
+        window.removeEventListener('resize', onResize);
+      },
+      { once: true }
+    );
+  });
+</script>
+
+<style>
+  .mc-companion-layer {
+    position: fixed;
+    inset: auto 0 2.3rem 0;
+    z-index: 40;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .mc-companion-actor {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 96px;
+    will-change: transform;
+    pointer-events: none;
+  }
+
+  /* Temporary Minecraft Tooltip Speech Bubble */
+  .mc-companion-bubble {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    width: max-content;
+    max-width: min(240px, calc(100vw - 2rem));
+    padding: 0.42rem 0.55rem;
+    background: rgba(16, 0, 16, 0.94);
+    border: 2px solid #28007f;
+    box-shadow:
+      inset 0 0 0 1px #5000ff,
+      0 4px 12px rgba(0, 0, 0, 0.65);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 500ms ease-out, transform 500ms ease-out;
+  }
+
+  .mc-companion-bubble.align-left {
+    left: 0;
+    transform: translateX(0) translateY(4px);
+  }
+
+  .mc-companion-bubble.align-right {
+    left: auto;
+    right: 0;
+    transform: translateX(0) translateY(4px);
+  }
+
+  /* Instant-in when clicked */
+  .mc-companion-bubble.is-visible {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+    transition: opacity 0ms, transform 0ms;
+  }
+
+  .mc-companion-bubble.align-left.is-visible,
+  .mc-companion-bubble.align-right.is-visible {
+    transform: translateX(0) translateY(0);
+  }
+
+  .mc-companion-text {
+    margin: 0;
+    color: #f4f4f4;
+    font-size: 0.72rem;
+    line-height: 1.38;
+    text-shadow: 1px 1px 0 #000000;
+  }
+
+  /* Bare Sprite Trigger */
+  .mc-companion-btn {
+    position: relative;
+    display: block;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mc-companion-btn:focus-visible {
+    outline: 2px solid var(--mc-accent);
+    outline-offset: 2px;
+  }
+
+  .mc-companion-flip {
+    display: block;
+    width: 100%;
+    transform-origin: center bottom;
+  }
+
+  .mc-companion-sprite {
+    display: block;
+    width: 100%;
+    aspect-ratio: 210 / 250;
+    background-image: var(--sprite-sheet);
+    background-size: 300% 100%;
+    background-repeat: no-repeat;
+    background-position: 0% 0%;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.72));
+    animation: mc-companion-bob 3.2s ease-in-out infinite;
+    transform-origin: center bottom;
+    transition: filter 0.15s ease;
+  }
+
+  .mc-companion-sprite[data-frame='0'] {
+    background-position: 0% 0%;
+  }
+
+  .mc-companion-sprite[data-frame='1'] {
+    background-position: 50% 0%;
+  }
+
+  .mc-companion-sprite[data-frame='2'] {
+    background-position: 100% 0%;
+  }
+
+  .mc-companion-btn:hover .mc-companion-sprite {
+    filter: drop-shadow(0 6px 10px rgba(85, 255, 255, 0.28));
+  }
+
+  .mc-companion-actor.is-walking .mc-companion-sprite {
+    animation: mc-companion-waddle 0.42s ease-in-out infinite;
+  }
+
+  .mc-companion-btn.is-boinging .mc-companion-sprite {
+    animation: mc-companion-boing 0.36s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+
+  /* Click Pixel Burst (CSS Squares, Zero Emojis) */
+  .mc-companion-burst {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .mc-px {
+    position: absolute;
+    left: 50%;
+    top: 35%;
+    width: 5px;
+    height: 5px;
+    opacity: 0;
+    background: var(--mc-splash);
+    box-shadow: 1px 1px 0 #000000;
+  }
+
+  .mc-px-2,
+  .mc-px-4 {
+    background: var(--mc-accent);
+  }
+
+  .mc-companion-btn.is-bursting .mc-px-1 {
+    animation: mc-burst-tl 0.42s ease-out forwards;
+  }
+
+  .mc-companion-btn.is-bursting .mc-px-2 {
+    animation: mc-burst-tr 0.42s ease-out forwards;
+  }
+
+  .mc-companion-btn.is-bursting .mc-px-3 {
+    animation: mc-burst-bl 0.42s ease-out forwards;
+  }
+
+  .mc-companion-btn.is-bursting .mc-px-4 {
+    animation: mc-burst-br 0.42s ease-out forwards;
+  }
+
+  @keyframes mc-companion-bob {
+    0%,
+    100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+
+  @keyframes mc-companion-waddle {
+    0%,
+    100% {
+      transform: translateY(0px);
+    }
+    50% {
+      transform: translateY(-2px);
+    }
+  }
+
+  @keyframes mc-companion-boing {
+    0% {
+      transform: scale(1, 1) translateY(0);
+    }
+    28% {
+      transform: scale(1.12, 0.84) translateY(3px);
+    }
+    62% {
+      transform: scale(0.94, 1.08) translateY(-10px);
+    }
+    100% {
+      transform: scale(1, 1) translateY(0);
+    }
+  }
+
+  @keyframes mc-burst-tl {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-34px, -30px) scale(0.4);
+    }
+  }
+
+  @keyframes mc-burst-tr {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(26px, -32px) scale(0.4);
+    }
+  }
+
+  @keyframes mc-burst-bl {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-40px, -8px) scale(0.4);
+    }
+  }
+
+  @keyframes mc-burst-br {
+    0% {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(32px, -10px) scale(0.4);
+    }
+  }
+
+  @media (max-width: 560px) {
+    .mc-companion-layer {
+      bottom: 3rem;
+    }
+
+    .mc-companion-actor {
+      width: 72px;
+    }
+  }
+</style>

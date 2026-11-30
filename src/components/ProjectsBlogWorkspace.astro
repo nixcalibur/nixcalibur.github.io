@@ -1,0 +1,1477 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import McSubpageNav from './McSubpageNav.astro';
+import { BOOK_SPINE_PALETTES, blogBooksData, projectsData } from '../data/projectsBlog';
+
+interface Props {
+  initialTab?: 'projects' | 'blog';
+}
+
+const { initialTab = 'projects' } = Astro.props;
+const pageTitle = initialTab === 'blog' ? 'Blog & Field Notes | sduphy' : 'Projects & Blog | sduphy';
+const serializedProjects = JSON.stringify(projectsData).replace(/</g, '\\u003c');
+const serializedBooks = JSON.stringify(blogBooksData).replace(/</g, '\\u003c');
+
+const totalShelfSlots = Math.max(6, Math.ceil(blogBooksData.length / 6) * 6);
+const shelfSlots = Array.from({ length: totalShelfSlots }, (_, i) => blogBooksData[i] ?? null);
+const romanNumerals = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+---
+
+<BaseLayout title={pageTitle} description="Projects server browser and interactive written book devlogs by sduphy.">
+  <div class="mc-pb-bg mc-dirt-pattern" aria-hidden="true"></div>
+  <div class="mc-pb-vignette" aria-hidden="true"></div>
+
+  <main class="mc-pb-shell" id="mc-pb-root" data-initial-tab={initialTab}>
+    <McSubpageNav current={initialTab} />
+
+    <!-- Two Distinct Tabs Bar -->
+    <div class="mc-tabs-bar" role="tablist" aria-label="Projects and Blog Sections">
+      <button
+        type="button"
+        role="tab"
+        id="tab-btn-projects"
+        class:list={['mc-btn', 'mc-tab-btn', { 'is-active': initialTab === 'projects' }]}
+        data-tab-btn="projects"
+        aria-selected={initialTab === 'projects' ? 'true' : 'false'}
+        aria-controls="panel-projects"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="none" aria-hidden="true">
+          <rect x="2" y="10" width="2" height="4" fill="#55ff55" />
+          <rect x="5" y="8" width="2" height="6" fill="#55ff55" />
+          <rect x="8" y="6" width="2" height="8" fill="#55ff55" />
+          <rect x="11" y="3" width="2" height="11" fill="#55ff55" />
+        </svg>
+        <span data-i18n="projects.tab">Projects (5+)</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        id="tab-btn-blog"
+        class:list={['mc-btn', 'mc-tab-btn', { 'is-active': initialTab === 'blog' }]}
+        data-tab-btn="blog"
+        aria-selected={initialTab === 'blog' ? 'true' : 'false'}
+        aria-controls="panel-blog"
+      >
+        <svg width="16" height="16" viewBox="0 0 16 16" shape-rendering="crispEdges" fill="none" aria-hidden="true">
+          <path d="M2 3h5v10H2V3zm7 0h5v10H9V3z" fill="#f4e4c1" />
+          <path d="M1 2h6v12H1V2zm8 0h6v12H9V2zM7 3h2v11H7V3z" stroke="#3b2210" stroke-width="1" />
+        </svg>
+        <span data-i18n="blog.tab">Blog (2)</span>
+      </button>
+    </div>
+
+    <!-- TAB 1: Multiplayer Server Browser (Projects) -->
+    <section
+      id="panel-projects"
+      class="mc-inv-panel mc-tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-btn-projects"
+      hidden={initialTab !== 'projects'}
+    >
+      <div class="mc-panel-head">
+        <div>
+          <h1 class="mc-inv-title" data-i18n="projects.heading">Play Multiplayer: Projects</h1>
+          <p class="mc-inv-sub" data-i18n="projects.subtitle">
+            Select a project server to inspect architecture specs or open the GitHub repository.
+          </p>
+        </div>
+      </div>
+
+      <div class="mc-server-viewport">
+        <div class="mc-server-list" id="mc-project-list">
+          {projectsData.map((proj) => (
+            <article class="mc-project-server" data-project-id={proj.id}>
+              <div class="mc-project-main">
+                <div class="mc-server-thumb">
+                  <img src={proj.image} alt={proj.alt} width="128" height="128" decoding="async" />
+                </div>
+
+                <div class="mc-project-body">
+                  <div class="mc-project-top">
+                    <div class="mc-project-title-row">
+                      <h2>{proj.title}</h2>
+                      <span class="mc-project-status" data-proj-status={proj.id}>{proj.statusBadge.en}</span>
+                    </div>
+
+                    <div class="mc-ping-group" aria-label={`Ping ${proj.pingMs}ms`}>
+                      <span class="mc-ping-ms" data-ping-ms={proj.pingMs}>{proj.pingMs}ms</span>
+                      <svg class="mc-signal-bars" width="16" height="14" viewBox="0 0 16 14" shape-rendering="crispEdges" aria-hidden="true">
+                        <rect x="0" y="10" width="2" height="4" fill="#55ff55" />
+                        <rect x="3" y="8" width="2" height="6" fill="#55ff55" />
+                        <rect x="6" y="6" width="2" height="8" fill="#55ff55" />
+                        <rect x="9" y="3" width="2" height="11" fill="#55ff55" />
+                        <rect x="12" y="1" width="2" height="13" fill="#55ff55" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  <p class="mc-project-motd" data-proj-desc={proj.id}>{proj.copy.en.description}</p>
+
+                  <ul class="mc-project-tags" aria-label="Tech stack">
+                    {proj.tags.map((tag) => (
+                      <li class="mc-tag-chip">{tag}</li>
+                    ))}
+                  </ul>
+
+                  <div class="mc-project-actions">
+                    <button
+                      type="button"
+                      class="mc-btn mc-btn--compact"
+                      data-toggle-details={proj.id}
+                      aria-expanded="false"
+                    >
+                      <span data-details-label={proj.id} data-i18n="projects.detailsBtn">Server Info</span>
+                    </button>
+
+                    <a
+                      class="mc-btn mc-btn--compact mc-btn--join"
+                      href={proj.repoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      <span data-i18n="projects.openRepo">Join Server (GitHub)</span>
+                      <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                        <path d="M6 3h7v7M13 3L5 11" stroke="currentColor" stroke-width="2" />
+                      </svg>
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mc-project-details" id={`details-${proj.id}`} hidden>
+                <ul class="mc-details-list" data-proj-points={proj.id}>
+                  {proj.copy.en.points.map((pt) => (
+                    <li>{pt}</li>
+                  ))}
+                </ul>
+              </div>
+            </article>
+          ))}
+        </div>
+      </div>
+
+      <div class="mc-server-footer-actions">
+        <button type="button" class="mc-btn" id="mc-refresh-servers">
+          <span id="mc-refresh-label" data-i18n="projects.refresh">Refresh</span>
+        </button>
+        <a
+          class="mc-btn"
+          href="https://github.com/nixcalibur?tab=repositories"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span data-i18n="projects.moreGithub">More on GitHub</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- TAB 2: Interactive Written Book GUI (Blog) -->
+    <section
+      id="panel-blog"
+      class="mc-inv-panel mc-tab-panel"
+      role="tabpanel"
+      aria-labelledby="tab-btn-blog"
+      hidden={initialTab !== 'blog'}
+    >
+      <div class="mc-panel-head">
+        <div>
+          <h1 class="mc-inv-title" data-i18n="blog.heading">Lectern: Field Notes &amp; Devlogs</h1>
+          <p class="mc-inv-sub" data-i18n="blog.subtitle">
+            Written books documenting homelab builds, Linux setup notes, and engineering experiments.
+          </p>
+        </div>
+      </div>
+
+      <!-- Minecraft Chiseled Bookshelf Selector -->
+      <div class="mc-chiseled-shelf" role="region" aria-label="Chiseled Bookshelf">
+        <div class="mc-shelf-header">
+          <div class="mc-shelf-title-wrap">
+            <span class="mc-bookshelf-label" data-i18n="blog.shelfLabel">Bookshelf</span>
+            <span class="mc-shelf-count">{blogBooksData.length} / {totalShelfSlots}</span>
+          </div>
+          <span class="mc-shelf-hint" data-i18n="blog.shelfHint">
+            Hover a tome to inspect • Click to place on Lectern
+          </span>
+        </div>
+
+        <div class="mc-shelf-grid" id="mc-book-selector">
+          {shelfSlots.map((book, idx) => {
+            if (!book) {
+              return (
+                <div
+                  class="mc-shelf-cubby is-empty"
+                  data-i18n-aria="blog.shelfEmptySlot"
+                  data-i18n-title="blog.shelfEmptySlot"
+                  aria-label="Empty Bookshelf Slot"
+                  title="Empty Bookshelf Slot"
+                >
+                  <span class="mc-cubby-groove" aria-hidden="true"></span>
+                </div>
+              );
+            }
+
+            const palette = book.spinePalette ?? BOOK_SPINE_PALETTES[idx % BOOK_SPINE_PALETTES.length];
+            const numeral = romanNumerals[idx] ?? String(idx + 1);
+
+            return (
+              <div class="mc-shelf-cubby is-filled">
+                <button
+                  type="button"
+                  class:list={['mc-book-spine-btn', { 'is-active': idx === 0 }]}
+                  data-book-slug={book.slug}
+                  data-book-sfx
+                  aria-pressed={idx === 0 ? 'true' : 'false'}
+                  aria-label={`${book.title.en} (${book.date})`}
+                  style={`--spine-cover: ${palette.cover}; --spine-hi: ${palette.highlight}; --spine-lo: ${palette.shadow}; --spine-band: ${palette.band};`}
+                >
+                  <span class="mc-tome-spine" aria-hidden="true">
+                    <span class="mc-tome-pages-top"></span>
+                    <span class="mc-tome-band is-top"></span>
+                    <span class="mc-tome-numeral">{numeral}</span>
+                    <span class="mc-tome-band is-bottom"></span>
+                  </span>
+
+                  <span class="mc-tome-tooltip" role="tooltip">
+                    <span class="mc-tooltip-title" data-book-title={book.slug}>{book.title.en}</span>
+                    <span class="mc-tooltip-date">{book.date}</span>
+                    <span class="mc-tooltip-summary" data-book-summary={book.slug}>{book.summary.en}</span>
+                  </span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <!-- Written Book Leather & Parchment Spread -->
+      <div class="mc-book-lectern" id="mc-book-lectern">
+        <div class="mc-book-meta-bar">
+          <strong class="mc-book-active-title" id="mc-book-active-title">{blogBooksData[0].title.en}</strong>
+          <div class="mc-book-tags" id="mc-book-tags">
+            {blogBooksData[0].tags.map((tag) => (
+              <span class="mc-book-tag">{tag}</span>
+            ))}
+          </div>
+        </div>
+
+        <div class="mc-book-binding">
+          <div class="mc-book-spread" id="mc-book-spread">
+            <!-- Left Parchment Page -->
+            <article class="mc-book-page is-left" id="mc-book-page-left" aria-live="polite"></article>
+
+            <!-- Center Leather Spine Crease -->
+            <div class="mc-book-spine" aria-hidden="true"></div>
+
+            <!-- Right Parchment Page -->
+            <article class="mc-book-page is-right" id="mc-book-page-right" aria-live="polite"></article>
+
+            <!-- In-Book Page Flip Arrow Buttons -->
+            <button
+              type="button"
+              class="mc-btn mc-book-arrow-btn is-prev"
+              id="mc-book-prev"
+              data-book-sfx
+              title="Previous page"
+              aria-label="Previous page"
+            >
+              <svg width="16" height="14" viewBox="0 0 16 14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">
+                <path d="M6 1L0 7L6 13V9H16V5H6V1Z" />
+              </svg>
+            </button>
+
+            <button
+              type="button"
+              class="mc-btn mc-book-arrow-btn is-next"
+              id="mc-book-next"
+              data-book-sfx
+              title="Next page"
+              aria-label="Next page"
+            >
+              <svg width="16" height="14" viewBox="0 0 16 14" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true">
+                <path d="M10 1L16 7L10 13V9H0V5H10V1Z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <script type="application/json" id="mc-projects-data" set:html={serializedProjects} />
+    <script type="application/json" id="mc-books-data" set:html={serializedBooks} />
+  </main>
+</BaseLayout>
+
+<script>
+  import { playMcBookHover, playMcBookSelect, playMcPageFlip } from '../scripts/mcAudio';
+  import { getLang, t } from '../scripts/mcLang';
+  import type { BlogBook, BookBlock, BookPage, ProjectEntry } from '../data/projectsBlog';
+
+  document.addEventListener('astro:page-load', () => {
+    const root = document.getElementById('mc-pb-root');
+    if (!root) return;
+
+    const projectsJsonEl = document.getElementById('mc-projects-data');
+    const booksJsonEl = document.getElementById('mc-books-data');
+
+  const projects: ProjectEntry[] = projectsJsonEl ? JSON.parse(projectsJsonEl.textContent || '[]') : [];
+  const books: BlogBook[] = booksJsonEl ? JSON.parse(booksJsonEl.textContent || '[]') : [];
+
+  // 1. Tab Switching (Projects vs Blog)
+  const tabButtons = document.querySelectorAll<HTMLButtonElement>('[data-tab-btn]');
+  const panelProjects = document.getElementById('panel-projects');
+  const panelBlog = document.getElementById('panel-blog');
+
+  function setActiveTab(tab: 'projects' | 'blog', updateUrl = true): void {
+    tabButtons.forEach((btn) => {
+      const isMatch = btn.dataset.tabBtn === tab;
+      btn.classList.toggle('is-active', isMatch);
+      btn.setAttribute('aria-selected', String(isMatch));
+    });
+
+    if (panelProjects) panelProjects.hidden = tab !== 'projects';
+    if (panelBlog) panelBlog.hidden = tab !== 'blog';
+
+    if (updateUrl) {
+      const url = new URL(window.location.href);
+      if (tab === 'blog' && !url.pathname.startsWith('/blog')) {
+        url.searchParams.set('tab', 'blog');
+      } else {
+        url.searchParams.delete('tab');
+      }
+      window.history.replaceState(null, '', url.toString());
+    }
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  const initialFromRoot = root?.dataset.initialTab === 'blog' ? 'blog' : 'projects';
+  const startTab =
+    params.get('tab') === 'blog' || window.location.hash === '#blog'
+      ? 'blog'
+      : initialFromRoot;
+  setActiveTab(startTab, false);
+
+  tabButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetTab = btn.dataset.tabBtn === 'blog' ? 'blog' : 'projects';
+      setActiveTab(targetTab, true);
+    });
+  });
+
+  // 2. Projects: Details Expand/Collapse & Ping Refresh
+  document.querySelectorAll<HTMLButtonElement>('[data-toggle-details]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.toggleDetails;
+      if (!id) return;
+      const details = document.getElementById(`details-${id}`);
+      const label = document.querySelector<HTMLElement>(`[data-details-label="${id}"]`);
+      if (!details) return;
+      const nextOpen = details.hidden;
+      details.hidden = !nextOpen;
+      btn.setAttribute('aria-expanded', String(nextOpen));
+      if (label) {
+        label.dataset.i18n = nextOpen ? 'projects.hideDetailsBtn' : 'projects.detailsBtn';
+        label.textContent = t(label.dataset.i18n, getLang());
+      }
+    });
+  });
+
+  const refreshBtn = document.getElementById('mc-refresh-servers');
+  const refreshLabel = document.getElementById('mc-refresh-label');
+  refreshBtn?.addEventListener('click', () => {
+    if (refreshLabel) refreshLabel.textContent = t('projects.refreshing', getLang());
+    document.querySelectorAll<HTMLElement>('[data-ping-ms]').forEach((el) => {
+      const base = Number(el.dataset.pingMs || '18');
+      const jitter = Math.max(8, base + Math.floor(Math.random() * 9) - 4);
+      el.textContent = '...';
+      window.setTimeout(() => {
+        el.textContent = `${jitter}ms`;
+      }, 260);
+    });
+    window.setTimeout(() => {
+      if (refreshLabel) refreshLabel.textContent = t('projects.refresh', getLang());
+    }, 340);
+  });
+
+  function renderLocalizedProjects(): void {
+    const lang = getLang();
+    projects.forEach((proj) => {
+      const localized = proj.copy[lang] ?? proj.copy.en;
+      const statusEl = document.querySelector<HTMLElement>(`[data-proj-status="${proj.id}"]`);
+      if (statusEl) statusEl.textContent = proj.statusBadge[lang] ?? proj.statusBadge.en;
+
+      const descEl = document.querySelector<HTMLElement>(`[data-proj-desc="${proj.id}"]`);
+      if (descEl) descEl.textContent = localized.description;
+
+      const pointsEl = document.querySelector<HTMLElement>(`[data-proj-points="${proj.id}"]`);
+      if (pointsEl) {
+        pointsEl.replaceChildren(
+          ...localized.points.map((pt) => {
+            const li = document.createElement('li');
+            li.textContent = pt;
+            return li;
+          })
+        );
+      }
+
+      const detailsBtn = document.querySelector<HTMLButtonElement>(`[data-toggle-details="${proj.id}"]`);
+      const label = document.querySelector<HTMLElement>(`[data-details-label="${proj.id}"]`);
+      if (detailsBtn && label) {
+        const isOpen = detailsBtn.getAttribute('aria-expanded') === 'true';
+        label.textContent = t(isOpen ? 'projects.hideDetailsBtn' : 'projects.detailsBtn', lang);
+      }
+    });
+  }
+
+  // 3. Interactive Written Book GUI
+  let activeBookIdx = 0;
+  let pageCursor = 0;
+
+  const leftPageEl = document.getElementById('mc-book-page-left');
+  const rightPageEl = document.getElementById('mc-book-page-right');
+  const prevBtn = document.getElementById('mc-book-prev') as HTMLButtonElement | null;
+  const nextBtn = document.getElementById('mc-book-next') as HTMLButtonElement | null;
+  const activeBookTitleEl = document.getElementById('mc-book-active-title');
+
+  function isTwoPageSpread(): boolean {
+    return window.innerWidth >= 820;
+  }
+
+  function renderBlock(block: BookBlock): HTMLElement {
+    if (block.type === 'heading') {
+      const h = document.createElement('h3');
+      h.className = 'mc-page-h';
+      h.textContent = block.text;
+      return h;
+    }
+    if (block.type === 'subheading') {
+      const h = document.createElement('h4');
+      h.className = 'mc-page-subh';
+      h.textContent = block.text;
+      return h;
+    }
+    if (block.type === 'quote') {
+      const bq = document.createElement('blockquote');
+      bq.className = 'mc-page-quote';
+      bq.textContent = block.text;
+      return bq;
+    }
+    if (block.type === 'code') {
+      const pre = document.createElement('pre');
+      pre.className = 'mc-page-code';
+      const code = document.createElement('code');
+      code.textContent = block.text;
+      pre.appendChild(code);
+      return pre;
+    }
+    if (block.type === 'list') {
+      const ul = document.createElement('ul');
+      ul.className = 'mc-page-list';
+      block.items.forEach((item) => {
+        const li = document.createElement('li');
+        li.textContent = item;
+        ul.appendChild(li);
+      });
+      return ul;
+    }
+    if (block.type === 'image') {
+      const fig = document.createElement('figure');
+      fig.className = 'mc-page-figure';
+      const img = document.createElement('img');
+      img.src = block.src;
+      img.alt = block.alt;
+      img.decoding = 'async';
+      fig.appendChild(img);
+      if (block.caption) {
+        const cap = document.createElement('figcaption');
+        cap.textContent = block.caption;
+        fig.appendChild(cap);
+      }
+      return fig;
+    }
+    const p = document.createElement('p');
+    p.className = 'mc-page-p';
+    p.textContent = block.text;
+    return p;
+  }
+
+  function fillPageElement(el: HTMLElement | null, page: BookPage | undefined, pageNum: number, total: number): void {
+    if (!el) return;
+    if (!page) {
+      el.innerHTML = '';
+      el.classList.add('is-blank');
+      return;
+    }
+    el.classList.remove('is-blank');
+
+    const head = document.createElement('div');
+    head.className = 'mc-page-header';
+
+    const title = document.createElement('span');
+    title.className = 'mc-page-chapter';
+    title.textContent = page.title;
+
+    const num = document.createElement('span');
+    num.className = 'mc-page-num';
+    num.textContent = `${pageNum} / ${total}`;
+
+    head.append(title, num);
+
+    const body = document.createElement('div');
+    body.className = 'mc-page-body';
+    page.blocks.forEach((b) => body.appendChild(renderBlock(b)));
+
+    el.replaceChildren(head, body);
+  }
+
+  function renderBookSpread(): void {
+    const book = books[activeBookIdx];
+    if (!book) return;
+    const lang = getLang();
+    const pages = book.pages[lang] ?? book.pages.en;
+    const twoPage = isTwoPageSpread();
+    const step = twoPage ? 2 : 1;
+
+    if (twoPage && pageCursor % 2 !== 0) {
+      pageCursor = Math.max(0, pageCursor - 1);
+    }
+    pageCursor = Math.max(0, Math.min(pageCursor, pages.length - 1));
+
+    if (activeBookTitleEl) {
+      activeBookTitleEl.textContent = book.title[lang] ?? book.title.en;
+    }
+
+    document.querySelectorAll<HTMLElement>('[data-book-title]').forEach((el) => {
+      const slug = el.dataset.bookTitle;
+      const matched = books.find((b) => b.slug === slug);
+      if (matched) el.textContent = matched.title[lang] ?? matched.title.en;
+    });
+
+    document.querySelectorAll<HTMLElement>('[data-book-summary]').forEach((el) => {
+      const slug = el.dataset.bookSummary;
+      const matched = books.find((b) => b.slug === slug);
+      if (matched) el.textContent = matched.summary[lang] ?? matched.summary.en;
+    });
+
+    const leftPage = pages[pageCursor];
+    const rightPage = twoPage ? pages[pageCursor + 1] : undefined;
+
+    fillPageElement(leftPageEl, leftPage, pageCursor + 1, pages.length);
+    if (rightPageEl) {
+      rightPageEl.hidden = !twoPage;
+      if (twoPage) {
+        fillPageElement(rightPageEl, rightPage, pageCursor + 2, pages.length);
+      }
+    }
+
+    if (prevBtn) prevBtn.disabled = pageCursor <= 0;
+    if (nextBtn) nextBtn.disabled = pageCursor + step >= pages.length;
+  }
+
+  prevBtn?.addEventListener('pointerenter', () => {
+    if (!prevBtn.disabled) playMcBookHover();
+  });
+
+  nextBtn?.addEventListener('pointerenter', () => {
+    if (!nextBtn.disabled) playMcBookHover();
+  });
+
+  prevBtn?.addEventListener('click', () => {
+    const step = isTwoPageSpread() ? 2 : 1;
+    if (pageCursor > 0) {
+      pageCursor = Math.max(0, pageCursor - step);
+      renderBookSpread();
+      playMcPageFlip();
+    }
+  });
+
+  nextBtn?.addEventListener('click', () => {
+    const book = books[activeBookIdx];
+    if (!book) return;
+    const pages = book.pages[getLang()] ?? book.pages.en;
+    const step = isTwoPageSpread() ? 2 : 1;
+    if (pageCursor + step < pages.length) {
+      pageCursor += step;
+      renderBookSpread();
+      playMcPageFlip();
+    }
+  });
+
+  document.querySelectorAll<HTMLButtonElement>('[data-book-slug]').forEach((btn) => {
+    btn.addEventListener('pointerenter', playMcBookHover);
+    btn.addEventListener('click', () => {
+      const idx = books.findIndex((b) => b.slug === btn.dataset.bookSlug);
+      if (idx >= 0) {
+        activeBookIdx = idx;
+        pageCursor = 0;
+        document.querySelectorAll<HTMLButtonElement>('[data-book-slug]').forEach((el) => {
+          el.classList.remove('is-active');
+          el.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-pressed', 'true');
+        renderBookSpread();
+        playMcBookSelect();
+      }
+    });
+  });
+
+    const onKeydown = (event: KeyboardEvent) => {
+      if (panelBlog?.hidden) return;
+      if (event.key === 'ArrowLeft') {
+        prevBtn?.click();
+      } else if (event.key === 'ArrowRight') {
+        nextBtn?.click();
+      }
+    };
+    window.addEventListener('keydown', onKeydown);
+
+    const onResize = () => {
+      renderBookSpread();
+    };
+    window.addEventListener('resize', onResize);
+
+    const onLangChange = () => {
+      renderLocalizedProjects();
+      renderBookSpread();
+    };
+    window.addEventListener('mc:langchange', onLangChange);
+
+    renderLocalizedProjects();
+    renderBookSpread();
+
+    document.addEventListener(
+      'astro:before-swap',
+      () => {
+        window.removeEventListener('keydown', onKeydown);
+        window.removeEventListener('resize', onResize);
+        window.removeEventListener('mc:langchange', onLangChange);
+      },
+      { once: true }
+    );
+  });
+</script>
+
+<style>
+  .mc-pb-panel:not([hidden]) {
+    animation: mc-panel-fade 150ms ease-out;
+  }
+
+  @keyframes mc-panel-fade {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .mc-pb-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    filter: brightness(0.38);
+    pointer-events: none;
+  }
+
+  .mc-pb-vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(circle at center, transparent 30%, rgba(0, 0, 0, 0.7) 100%);
+  }
+
+  .mc-pb-shell {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: min(980px, 100%);
+    margin: 0 auto;
+    padding: 1.5rem 1rem 3rem;
+    overflow-x: clip;
+  }
+
+  /* Two Distinct Tabs Bar */
+  .mc-tabs-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+  }
+
+  .mc-tab-btn {
+    width: 100%;
+    height: 46px;
+    font-size: 0.96rem;
+  }
+
+  .mc-tab-btn.is-active {
+    background-color: var(--mc-btn-hover-bg);
+    box-shadow:
+      inset 2px 2px 0 var(--mc-btn-hover-highlight),
+      inset -2px -4px 0 var(--mc-btn-hover-shadow);
+    color: var(--mc-text-hover);
+    text-shadow: 2px 2px 0 var(--mc-text-hover-shadow);
+  }
+
+  /* Classic Inventory Panel Shell */
+  .mc-inv-panel {
+    border: 3px solid #000000;
+    background: #c6c6c6;
+    box-shadow:
+      inset 3px 3px 0 #ffffff,
+      inset -3px -3px 0 #555555,
+      0 20px 48px rgba(0, 0, 0, 0.72);
+    padding: 1.15rem;
+  }
+
+  .mc-panel-head {
+    margin-bottom: 0.9rem;
+  }
+
+  .mc-inv-title {
+    margin: 0 0 0.25rem;
+    color: #2b2b2b;
+    font-size: 1.15rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  .mc-inv-sub {
+    margin: 0;
+    color: #4f4f4f;
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+
+  /* TAB 1: Multiplayer Server Viewport */
+  .mc-server-viewport {
+    border: 2px solid #373737;
+    background: #141418;
+    box-shadow:
+      inset 3px 3px 0 #09090b,
+      inset -3px -3px 0 #ffffff;
+    padding: 0.85rem;
+  }
+
+  .mc-server-list {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .mc-project-server {
+    border: 2px solid #2b2b33;
+    background: #23232b;
+    box-shadow:
+      inset 2px 2px 0 #373742,
+      inset -2px -2px 0 #141419;
+    padding: 0;
+    overflow: hidden;
+    transition: border-color 0.12s ease, background-color 0.12s ease;
+  }
+
+  .mc-project-server:hover {
+    border-color: #9e9eb8;
+    background: #2a2a36;
+  }
+
+  .mc-project-main {
+    display: grid;
+    grid-template-columns: 212px minmax(0, 1fr);
+    min-height: 212px;
+    gap: 0;
+    align-items: stretch;
+  }
+
+  .mc-server-thumb {
+    width: 212px;
+    height: 212px;
+    min-height: 212px;
+    border-right: 2px solid #000000;
+    background: #0c0c10;
+    overflow: hidden;
+  }
+
+  .mc-project-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 0.8rem 1rem;
+    min-width: 0;
+  }
+
+  .mc-server-thumb img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .mc-project-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+    flex-wrap: nowrap;
+    margin-bottom: 0.35rem;
+  }
+
+  .mc-project-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .mc-project-title-row h2 {
+    margin: 0;
+    color: #ffffff;
+    font-size: 1.02rem;
+    text-shadow: 1px 1px 0 #000000;
+  }
+
+  .mc-project-status {
+    padding: 0.14rem 0.42rem;
+    border: 1px solid #2b4f2b;
+    background: #1c331c;
+    color: #88ff88;
+    font-size: 0.68rem;
+  }
+
+  .mc-ping-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-shrink: 0;
+    white-space: nowrap;
+    margin-top: 0.15rem;
+  }
+
+  .mc-ping-ms {
+    color: #a8a8b8;
+    font-size: 0.72rem;
+  }
+
+  .mc-project-motd {
+    margin: 0 0 0.55rem;
+    color: #d2d2dc;
+    font-size: 0.8rem;
+    line-height: 1.5;
+  }
+
+  .mc-project-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.32rem;
+    list-style: none;
+    margin: 0 0 0.65rem;
+    padding: 0;
+  }
+
+  .mc-tag-chip {
+    padding: 0.16rem 0.44rem;
+    border: 1px solid #16161b;
+    background: #3d3d4a;
+    color: #f0f0f5;
+    font-size: 0.7rem;
+    text-shadow: 1px 1px 0 #141418;
+  }
+
+  .mc-project-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .mc-btn--compact {
+    height: 34px;
+    padding: 0 0.75rem;
+    font-size: 0.78rem;
+  }
+
+  .mc-btn--join {
+    background-color: #46693a;
+    box-shadow:
+      inset 2px 2px 0 #6fa35d,
+      inset -2px -4px 0 #2a4222;
+  }
+
+  .mc-btn--join:hover,
+  .mc-btn--join:focus-visible {
+    background-color: #548046;
+    box-shadow:
+      inset 2px 2px 0 #89c474,
+      inset -2px -4px 0 #33522a;
+  }
+
+  .mc-project-details {
+    margin-top: 0;
+    padding: 0.75rem 1rem;
+    border-top: 2px solid #353542;
+    background: #1a1a22;
+  }
+
+  .mc-details-list {
+    margin: 0;
+    padding-left: 1.15rem;
+    color: #d8d8e4;
+    font-size: 0.78rem;
+    line-height: 1.55;
+  }
+
+  .mc-details-list li + li {
+    margin-top: 0.3rem;
+  }
+
+  .mc-server-footer-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.6rem;
+    margin-top: 0.9rem;
+    flex-wrap: wrap;
+  }
+
+  /* TAB 2: Minecraft Chiseled Bookshelf */
+  .mc-chiseled-shelf {
+    position: relative;
+    z-index: 12;
+    overflow: visible;
+    margin-bottom: 1rem;
+    padding: 0.7rem 0.8rem 0.85rem;
+    border: 3px solid #2b1a09;
+    background-color: #9e7845;
+    background-image: repeating-linear-gradient(
+      0deg,
+      rgba(56, 33, 12, 0.14) 0px,
+      rgba(56, 33, 12, 0.14) 2px,
+      transparent 2px,
+      transparent 10px
+    );
+    box-shadow:
+      inset 2px 2px 0 #c99e63,
+      inset -2px -3px 0 #6b4c24,
+      0 6px 14px rgba(0, 0, 0, 0.35);
+  }
+
+  .mc-shelf-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    margin-bottom: 0.65rem;
+  }
+
+  .mc-shelf-title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .mc-bookshelf-label {
+    color: var(--mc-splash);
+    font-size: 0.82rem;
+    font-weight: 700;
+    text-shadow: 1px 1px 0 #261606;
+  }
+
+  .mc-shelf-count {
+    padding: 0.12rem 0.4rem;
+    border: 1px solid #2b1a09;
+    background: #3d2812;
+    color: #e6d5b8;
+    font-size: 0.68rem;
+  }
+
+  .mc-shelf-hint {
+    color: #fff2d6;
+    font-size: 0.72rem;
+    text-shadow: 1px 1px 0 #3a240e;
+  }
+
+  .mc-shelf-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.55rem;
+    padding: 0.55rem;
+    border: 2px solid #2b1a09;
+    background: #5c401d;
+    box-shadow:
+      inset 2px 2px 0 #3a2610,
+      inset -2px -2px 0 #8a6434;
+  }
+
+  .mc-shelf-cubby {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    height: 82px;
+    padding: 8px 6px 5px;
+    border: 2px solid #1c1005;
+    background: linear-gradient(180deg, #1b0f06 0%, #2a190a 72%, #472d14 100%);
+    box-shadow:
+      inset 0 6px 10px rgba(0, 0, 0, 0.78),
+      inset 0 -4px 0 #5b3b1b;
+  }
+
+  .mc-shelf-cubby.is-empty {
+    opacity: 0.88;
+  }
+
+  .mc-cubby-groove {
+    width: 72%;
+    height: 4px;
+    margin-bottom: 4px;
+    background: rgba(18, 10, 4, 0.7);
+    box-shadow: 0 1px 0 rgba(138, 100, 52, 0.25);
+  }
+
+  .mc-book-spine-btn {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .mc-book-spine-btn:focus-visible {
+    outline: 2px solid #ffffa0;
+    outline-offset: 2px;
+  }
+
+  .mc-tome-spine {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    width: min(44px, 84%);
+    height: 64px;
+    padding: 0 0 6px;
+    border: 2px solid #0e0904;
+    background: linear-gradient(
+      90deg,
+      var(--spine-hi, #4a9aa8) 0%,
+      var(--spine-cover, #2f6d78) 38%,
+      var(--spine-lo, #1c444c) 100%
+    );
+    box-shadow: 0 3px 5px rgba(0, 0, 0, 0.65);
+    transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease, border-color 0.18s ease;
+    will-change: transform;
+  }
+
+  .mc-tome-pages-top {
+    width: 100%;
+    height: 7px;
+    background: linear-gradient(180deg, #fff5dc 0%, #d8c08e 100%);
+    border-bottom: 2px solid #0e0904;
+  }
+
+  .mc-tome-band {
+    width: 100%;
+    height: 4px;
+    background: var(--spine-band, #e6c15a);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.45);
+  }
+
+  .mc-tome-numeral {
+    color: #fff6d1;
+    font-family: 'Minecraft', monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    text-shadow: 1px 1px 0 #140c04;
+  }
+
+  /* Active open book sits slightly pulled forward */
+  .mc-book-spine-btn.is-active .mc-tome-spine {
+    transform: translateY(-5px);
+    border-color: #f4d875;
+    box-shadow:
+      0 6px 10px rgba(0, 0, 0, 0.75),
+      0 0 8px rgba(244, 216, 117, 0.4);
+  }
+
+  /* Hover / Focus: pull out + floating highlight effect */
+  .mc-book-spine-btn:hover .mc-tome-spine,
+  .mc-book-spine-btn:focus-visible .mc-tome-spine {
+    border-color: #ffffa0;
+    box-shadow:
+      0 12px 18px rgba(0, 0, 0, 0.82),
+      0 0 14px rgba(255, 255, 160, 0.65);
+    animation: mc-tome-float 1.35s ease-in-out infinite alternate;
+  }
+
+  @keyframes mc-tome-float {
+    from {
+      transform: translateY(-9px) scale(1.06);
+    }
+    to {
+      transform: translateY(-14px) scale(1.08);
+    }
+  }
+
+  /* Authentic Minecraft Item Tooltip (#100010 + Purple Border) */
+  .mc-tome-tooltip {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 14px);
+    z-index: 30;
+    width: max-content;
+    max-width: min(260px, 72vw);
+    padding: 0.45rem 0.6rem;
+    border: 2px solid #2b0c4e;
+    background: rgba(16, 0, 16, 0.94);
+    box-shadow:
+      0 0 0 2px #100010,
+      inset 1px 1px 0 #5000ff,
+      inset -1px -1px 0 #28007f,
+      0 10px 22px rgba(0, 0, 0, 0.8);
+    text-align: left;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translate(-50%, 6px);
+    transition: opacity 0.14s ease, transform 0.14s ease, visibility 0.14s ease;
+  }
+
+  .mc-book-spine-btn:hover .mc-tome-tooltip,
+  .mc-book-spine-btn:focus-visible .mc-tome-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translate(-50%, 0);
+  }
+
+  .mc-tooltip-title {
+    display: block;
+    color: #ffff55;
+    font-size: 0.78rem;
+    font-weight: 700;
+    margin-bottom: 0.15rem;
+    text-shadow: 1px 1px 0 #262600;
+  }
+
+  .mc-tooltip-date {
+    display: block;
+    color: #55ffff;
+    font-size: 0.66rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .mc-tooltip-summary {
+    display: block;
+    color: #dcdcdc;
+    font-size: 0.68rem;
+    line-height: 1.4;
+    white-space: normal;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mc-book-spine-btn:hover .mc-tome-spine,
+    .mc-book-spine-btn:focus-visible .mc-tome-spine {
+      animation: none;
+      transform: translateY(-8px) scale(1.04);
+    }
+  }
+
+  .mc-book-lectern {
+    display: flex;
+    flex-direction: column;
+    gap: 0.85rem;
+  }
+
+  .mc-book-meta-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .mc-book-active-title {
+    color: #2b2b2b;
+    font-size: 0.95rem;
+  }
+
+  .mc-book-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+  }
+
+  .mc-book-tag {
+    padding: 0.16rem 0.45rem;
+    border: 1px solid #262626;
+    background: #4d4d4d;
+    color: #ffffff;
+    font-size: 0.68rem;
+  }
+
+  /* Leather & Parchment Written Book */
+  .mc-book-binding {
+    border: 3px solid #231307;
+    background: #4a2e16;
+    box-shadow:
+      inset 2px 2px 0 #704926,
+      inset -2px -2px 0 #29180a,
+      0 14px 28px rgba(0, 0, 0, 0.45);
+    padding: 0.65rem;
+  }
+
+  .mc-book-spread {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 8px minmax(0, 1fr);
+    height: 460px;
+    border: 2px solid #2e1b0b;
+    background: #f4e4c1;
+    box-shadow: inset 0 0 24px rgba(122, 82, 34, 0.22);
+    overflow: hidden;
+  }
+
+  .mc-book-spine {
+    background: linear-gradient(90deg, #b89b6a 0%, #7d5b34 50%, #b89b6a 100%);
+    border-left: 1px solid #8c6a3f;
+    border-right: 1px solid #8c6a3f;
+  }
+
+  .mc-book-page {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 1.15rem 1.25rem 3.1rem;
+    color: #261b0e;
+    background: #f6e7c6;
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  .mc-book-page.is-left {
+    background: linear-gradient(90deg, #f6e7c6 88%, #e2cb9c 100%);
+  }
+
+  .mc-book-page.is-right {
+    background: linear-gradient(270deg, #f6e7c6 88%, #e2cb9c 100%);
+  }
+
+  .mc-book-page :global(.mc-page-header) {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5rem;
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.75rem;
+    border-bottom: 2px solid #c9af7e;
+  }
+
+  .mc-book-page :global(.mc-page-chapter) {
+    color: #613d1c;
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+
+  .mc-book-page :global(.mc-page-num) {
+    color: #7c5c38;
+    font-size: 0.72rem;
+  }
+
+  .mc-book-page :global(.mc-page-body) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 100%;
+    gap: 0.65rem;
+    font-size: 0.8rem;
+    line-height: 1.6;
+  }
+
+  .mc-book-page :global(.mc-page-p) {
+    margin: 0;
+  }
+
+  .mc-book-page :global(.mc-page-subh) {
+    margin: 0.15rem 0 0;
+    color: #543214;
+    font-size: 0.84rem;
+    font-weight: 700;
+  }
+
+  .mc-book-page :global(.mc-page-quote) {
+    margin: 0;
+    padding: 0.45rem 0.65rem;
+    border-left: 3px solid #7a5228;
+    background: rgba(160, 120, 68, 0.16);
+    color: #422b13;
+    font-style: italic;
+  }
+
+  .mc-book-page :global(.mc-page-code) {
+    margin: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 0.55rem 0.65rem;
+    border: 1px solid #99794b;
+    background: #2b2116;
+    color: #f3e4c3;
+    font-family: monospace;
+    font-size: 0.74rem;
+    line-height: 1.45;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .mc-book-page :global(.mc-page-list) {
+    margin: 0;
+    padding-left: 1.15rem;
+  }
+
+  .mc-book-page :global(.mc-page-list li + li) {
+    margin-top: 0.28rem;
+  }
+
+  .mc-book-page :global(.mc-page-figure) {
+    margin: 0;
+    border: 2px solid #7d5b34;
+    background: #e6d0a3;
+    padding: 0.3rem;
+  }
+
+  .mc-book-page :global(.mc-page-figure img) {
+    display: block;
+    width: 100%;
+    max-height: 165px;
+    object-fit: cover;
+  }
+
+  .mc-book-page :global(.mc-page-figure figcaption) {
+    margin-top: 0.25rem;
+    color: #5a4021;
+    font-size: 0.68rem;
+    text-align: center;
+  }
+
+  .mc-book-arrow-btn {
+    position: absolute;
+    bottom: 12px;
+    z-index: 10;
+    width: 38px;
+    height: 30px;
+    padding: 0;
+    border: 2px solid #5a3d20;
+    background-color: #cbb282;
+    background-image: repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.05) 0px,
+      rgba(255, 255, 255, 0.05) 2px
+    );
+    box-shadow:
+      inset 1px 1px 0 #ede0c8,
+      inset -1px -2px 0 #8b683e;
+    color: #3b2210;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    user-select: none;
+    transition: transform 0.1s ease, filter 0.1s ease, opacity 0.15s ease;
+  }
+
+  .mc-book-arrow-btn.is-prev {
+    left: 14px;
+  }
+
+  .mc-book-arrow-btn.is-next {
+    right: 14px;
+  }
+
+  .mc-book-arrow-btn:hover:not(:disabled),
+  .mc-book-arrow-btn:focus-visible:not(:disabled) {
+    background-color: #ddc89a;
+    box-shadow:
+      inset 1px 1px 0 #f5ecd8,
+      inset -1px -2px 0 #735028;
+    color: #1a0d04;
+    filter: brightness(1.08);
+    outline: 2px solid #3b2210;
+    outline-offset: -1px;
+  }
+
+  .mc-book-arrow-btn:active:not(:disabled) {
+    box-shadow:
+      inset 1px 2px 0 #735028,
+      inset -1px -1px 0 #ede0c8;
+    transform: translateY(1px);
+  }
+
+  .mc-book-arrow-btn:disabled {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  @media (max-width: 819px) {
+    .mc-book-spread {
+      grid-template-columns: 1fr;
+      height: 440px;
+    }
+
+    .mc-book-spine {
+      display: none;
+    }
+
+    .mc-book-page.is-left {
+      background: #f6e7c6;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .mc-project-main {
+      grid-template-columns: 1fr;
+      min-height: 0;
+    }
+
+    .mc-server-thumb {
+      width: 100%;
+      height: 175px;
+      min-height: 175px;
+      border-right: none;
+      border-bottom: 2px solid #000000;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .mc-shelf-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .mc-tome-tooltip {
+      left: 0;
+      transform: translate(0, 6px);
+    }
+
+    .mc-book-spine-btn:hover .mc-tome-tooltip,
+    .mc-book-spine-btn:focus-visible .mc-tome-tooltip {
+      transform: translate(0, 0);
+    }
+
+    .mc-tabs-bar {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
