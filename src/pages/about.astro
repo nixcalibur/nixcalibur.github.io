@@ -696,8 +696,11 @@ const factKeyMap: Record<string, { label: string; value?: string }> = {
     }
 
     .mc-paperdoll {
-      min-height: 220px;
-      max-height: 260px;
+      width: min(220px, 100%);
+      min-height: 280px;
+      max-height: 320px;
+      margin: 0 auto;
+      padding: 0;
     }
 
     .mc-nametag {
