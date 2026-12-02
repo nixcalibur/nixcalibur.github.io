@@ -101,6 +101,7 @@ const splashes = [
     text-shadow: 2px 2px 0 var(--mc-splash-shadow);
     white-space: nowrap;
     cursor: pointer;
+    touch-action: manipulation;
     transform: translate(-50%, -50%) rotate(-20deg);
     transform-origin: center;
     animation: mc-splash-pulse 0.5s ease-in-out infinite alternate;
@@ -120,11 +121,25 @@ const splashes = [
     }
   }
 
+  @keyframes mc-splash-pulse-mobile {
+    from {
+      transform: rotate(-12deg) scale(0.95);
+    }
+    to {
+      transform: rotate(-12deg) scale(1.06);
+    }
+  }
+
   @media (max-width: 640px) {
     .mc-splash {
-      left: 88%;
-      top: 90%;
-      font-size: clamp(0.7rem, 3.2vw, 0.95rem);
+      position: absolute;
+      left: auto;
+      right: 0;
+      top: 96%;
+      font-size: clamp(0.68rem, 3vw, 0.88rem);
+      transform: rotate(-12deg);
+      transform-origin: right center;
+      animation-name: mc-splash-pulse-mobile;
     }
   }
 </style>
