@@ -274,7 +274,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .mc-btn,
-  .mc-bg-video {
+  .mc-bg-panorama {
     transition: none !important;
   }
 
